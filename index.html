@@ -77,9 +77,21 @@ const yen=n=>Number.isFinite(n)?Math.round(n).toLocaleString('ja-JP')+'円':'--'
 const num=id=>Number($(id).value)||0;
 const state={annual:[],recurring:[],once:[],assets:[],categories:[],results:[]};
 const inputIds=['startMonth','mainAge','partnerAge','endAge','child1','child2','returnRate','investStart','investEnd','returnTiming','inflation','salaryGrowth','retireAge','partnerRetireAge','retirePay','partnerRetirePay','pensionAge','pensionAmount','partnerPensionAge','partnerPensionAmount','dcBalance','dcContribution','dcStartAge','dcPayout'];
-function profile(){let p={};inputIds.forEach(id=>p[id]=$(id).value);return p}
-function applyProfile(p){inputIds.forEach(id=>{if(p[id]!==undefined)$(id).value=p[id]})}
-function save(){const data={profile:profile(),...state};localStorage.setItem('lifePlanSimulatorV1',JSON.stringify(data));$('saveBtn').textContent='保存しました';setTimeout(()=>$('saveBtn').textContent='保存する',1300)}
+function profile(){let p={};inputIds.forEach(id=>{const el=$(id);if(el)p[id]=el.value});return p}
+function applyProfile(p){inputIds.forEach(id=>{const el=$(id);if(el&&p[id]!==undefined)el.value=p[id]})}
+function save(){
+ const button=$('saveBtn');
+ try{
+  const data={profile:profile(),...state};
+  localStorage.setItem('lifePlanSimulatorV1',JSON.stringify(data));
+  if(button){button.textContent='保存しました';button.style.background='#2f7650';}
+  return true;
+ }catch(error){
+  if(button){button.textContent='保存できません';button.style.background='#b94b43';}
+  alert('保存できませんでした。ブラウザのプライベートブラウズ設定やストレージ容量を確認してください。');
+  return false;
+ }
+}
 function load(){try{let d=JSON.parse(localStorage.getItem('lifePlanSimulatorV1'));if(d){applyProfile(d.profile||{});['annual','recurring','once','assets','categories'].forEach(k=>state[k]=d[k]||[])}}catch(e){}}
 function addRow(list,html){let div=document.createElement('div');div.innerHTML=html;list.appendChild(div)}
 function renderLists(){
