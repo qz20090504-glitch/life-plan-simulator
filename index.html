@@ -140,7 +140,7 @@ function buildCategoryPages(){
    <p class="muted">このカテゴリーに関する項目を登録します。項目ごとに開始年齢・終了年齢・年間金額を設定できます。</p>
    <div class="grid2">
     <div class="field"><label>項目名</label><input id="catname_${c.id}" placeholder="例：${c.title.replace(/^\\d+\\. /,'')}"></div>
-    <div class="field"><label>区分</label><div style="padding:10px;border:1px solid var(--line);border-radius:9px;background:#f4f7f4;color:var(--green);font-weight:650">収入のみ</div></div>
+    <div class="field"><label>区分</label><select id="cattype_${c.id}"><option value="expense">支出</option><option value="income">収入</option></select></div>
     <div class="field"><label>年間金額（円）</label><input id="catamount_${c.id}" type="number" min="0" placeholder="金額を入力"></div>
     <div class="field"><label>開始年齢</label><input id="catstart_${c.id}" type="number" value="${Number($('mainAge').value)||32}"></div>
     <div class="field"><label>終了年齢</label><input id="catend_${c.id}" type="number" value="${Number($('endAge').value)||90}"></div>
