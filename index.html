@@ -48,6 +48,7 @@ table{width:100%;border-collapse:collapse;font-size:12px;white-space:nowrap}th,t
   <button class="tab" data-tab="events">定期・臨時項目</button>
   <button class="tab" data-tab="assets">資産・運用</button>
   <button class="tab" data-tab="assumptions">変動率・年金等</button>
+  <button class="tab" data-tab="categories">13項目入力</button>
  </div>
  <div id="dashboard" class="tabpage">
   <div class="panel">
@@ -106,7 +107,16 @@ table{width:100%;border-collapse:collapse;font-size:12px;white-space:nowrap}th,t
    <div class="field"><label>運用益の計算方法</label><select id="returnTiming"><option value="start">年初資産に対して運用</option><option value="average">年間平均残高に対して運用（簡易）</option></select></div>
   </div><div class="notice">この初版では資産全体に同じ利回りを適用する簡易モデルです。NISA・現金など資産カテゴリー別の利回り設定や積立先の詳細設定は、今後の拡張候補です。</div></div>
  </div>
- <div id="assumptions" class="tabpage hidden">
+ 
+<div id="categories" class="tabpage hidden">
+ <div class="panel"><h2>13項目の入力画面</h2>
+ <p class="muted">各カテゴリーごとに項目名・区分・年間金額・開始年齢・終了年齢を登録できます。登録内容はシミュレーションに反映されます。</p>
+ <div class="notice">金額は年間額で入力します。月額の場合は12倍した金額を入力してください。開始年齢から終了年齢まで毎年反映されます。</div></div>
+ <div id="categoryCards" class="grid2"></div>
+ <div class="panel"><h2>登録した13項目の一覧</h2><div id="categoryEntries"></div></div>
+</div>
+
+<div id="assumptions" class="tabpage hidden">
   <div class="panel"><h2>変動率・年金・退職金・確定拠出年金</h2><div class="grid2">
    <div class="field"><label>物価上昇率（年率・%）</label><input id="inflation" type="number" step="0.1" value="2"></div>
    <div class="field"><label>給与上昇率（年率・%）</label><input id="salaryGrowth" type="number" step="0.1" value="0"></div>
@@ -130,12 +140,12 @@ table{width:100%;border-collapse:collapse;font-size:12px;white-space:nowrap}th,t
 const $=id=>document.getElementById(id);
 const yen=n=>Number.isFinite(n)?Math.round(n).toLocaleString('ja-JP')+'円':'--';
 const num=id=>Number($(id).value)||0;
-const state={annual:[],recurring:[],once:[],assets:[],results:[]};
+const state={annual:[],recurring:[],once:[],assets:[],categories:[],results:[]};
 const inputIds=['startMonth','mainAge','partnerAge','endAge','child1','child2','returnRate','investStart','investEnd','returnTiming','inflation','salaryGrowth','retireAge','partnerRetireAge','retirePay','partnerRetirePay','pensionAge','pensionAmount','partnerPensionAge','partnerPensionAmount','dcBalance','dcContribution','dcStartAge','dcPayout'];
 function profile(){let p={};inputIds.forEach(id=>p[id]=$(id).value);return p}
 function applyProfile(p){inputIds.forEach(id=>{if(p[id]!==undefined)$(id).value=p[id]})}
 function save(){const data={profile:profile(),...state};localStorage.setItem('lifePlanSimulatorV1',JSON.stringify(data));$('saveBtn').textContent='保存しました';setTimeout(()=>$('saveBtn').textContent='保存する',1300)}
-function load(){try{let d=JSON.parse(localStorage.getItem('lifePlanSimulatorV1'));if(d){applyProfile(d.profile||{});['annual','recurring','once','assets'].forEach(k=>state[k]=d[k]||[])}}catch(e){}}
+function load(){try{let d=JSON.parse(localStorage.getItem('lifePlanSimulatorV1'));if(d){applyProfile(d.profile||{});['annual','recurring','once','assets','categories'].forEach(k=>state[k]=d[k]||[])}}catch(e){}}
 function addRow(list,html){let div=document.createElement('div');div.innerHTML=html;list.appendChild(div)}
 function renderLists(){
  $('annualList').innerHTML=state.annual.length?state.annual.map((x,i)=>`<div class="item"><div><b>${x.age}歳〜</b><div>${esc(x.name)}（${x.type==='income'?'収入':'支出'}）</div></div><div>${yen(x.amount)}</div><div></div><button class="danger" onclick="removeItem('annual',${i})">削除</button></div>`).join(''):'まだ登録されていません。';
@@ -150,6 +160,46 @@ $('addAnnual').onclick=()=>{let age=num('editAge'),name=$('entryName').value.tri
 $('addRecurring').onclick=()=>{let name=$('recName').value.trim(),amount=num('recAmount');if(!name||!amount){alert('項目名と金額を入力してください。');return}state.recurring.push({name,amount,type:$('recType').value,unit:$('recUnit').value,start:num('recStart'),end:num('recEnd')});$('recName').value='';$('recAmount').value='';renderLists();calculate();save()};
 $('addOnce').onclick=()=>{let name=$('onceName').value.trim(),amount=num('onceAmount');if(!name||!amount){alert('項目名と金額を入力してください。');return}state.once.push({name,amount,type:$('onceType').value,age:num('onceAge')});$('onceName').value='';$('onceAmount').value='';renderLists();calculate();save()};
 $('addAsset').onclick=()=>{let name=$('assetName').value.trim(),amount=num('assetAmount');if(!name||!amount){alert('資産名と金額を入力してください。');return}state.assets.push({name,amount});$('assetName').value='';$('assetAmount').value='';renderLists();calculate();save()};
+
+const categoryDefs=[
+['income','01. 収入（世帯主・配偶者）','給与・副業・再雇用など'],
+['retirement','02. 退職金','本人・配偶者の退職金や受取時期'],
+['pension','03. 老後年金','公的年金・企業年金など'],
+['education','04. 子どもの教育費','保育・幼稚園・小中高・大学など'],
+['car','05. 自動車購入費','車両購入・買い替え・関連費用'],
+['housing','06. 住まいの費用','家賃・住宅ローン・修繕・リフォーム'],
+['living','07. 日常生活費','食費・光熱費・通信費・日用品など'],
+['regular','08. 定期収入・定期支出','毎年継続する収入・支出'],
+['oneoff','09. 臨時収入・臨時支出','旅行・家電・冠婚葬祭・一時収入など'],
+['insurance','10. 保険','生命・医療・自動車・火災保険など'],
+['investment','11. 資産運用','積立額・運用利回り・取り崩しなど'],
+['dc','12. 確定拠出年金','掛金・残高・受取時期など'],
+['rates','13. 変動率の設定','物価・給与上昇率・金利など']
+].map(([id,title,desc])=>({id,title,desc}));
+function renderCategoryCards(){
+ const host=$('categoryCards'); if(!host)return;
+ host.innerHTML=categoryDefs.map(c=>`<div class="panel" style="margin:0">
+ <h2>${c.title}</h2><p class="muted">${c.desc}</p><div class="grid2">
+ <div class="field"><label>項目名</label><input id="catname_${c.id}" placeholder="項目名"></div>
+ <div class="field"><label>区分</label><select id="cattype_${c.id}"><option value="expense">支出</option><option value="income">収入</option></select></div>
+ <div class="field"><label>年間金額（円）</label><input id="catamount_${c.id}" type="number" min="0" placeholder="金額"></div>
+ <div class="field"><label>開始年齢</label><input id="catstart_${c.id}" type="number" value="${Number($('mainAge').value)||32}"></div>
+ <div class="field"><label>終了年齢</label><input id="catend_${c.id}" type="number" value="${Number($('endAge').value)||90}"></div>
+ </div><button onclick="addCategoryEntry('${c.id}')">この項目を登録</button></div>`).join('');
+ renderCategoryEntries();
+}
+window.addCategoryEntry=id=>{
+ const c=categoryDefs.find(x=>x.id===id),name=$('catname_'+id).value.trim(),amount=Number($('catamount_'+id).value)||0;
+ if(!name||amount<=0){alert('項目名と年間金額を入力してください。');return}
+ state.categories.push({category:id,categoryTitle:c.title,name,amount,type:$('cattype_'+id).value,start:Number($('catstart_'+id).value)||32,end:Number($('catend_'+id).value)||90});
+ $('catname_'+id).value='';$('catamount_'+id).value='';renderCategoryEntries();calculate();save();
+};
+function renderCategoryEntries(){
+ const el=$('categoryEntries');if(!el)return;
+ el.innerHTML=state.categories.length?state.categories.map((x,i)=>`<div class="item"><div><b>${esc(x.categoryTitle)}</b><div>${esc(x.name)}・${x.start}〜${x.end}歳・${x.type==='income'?'収入':'支出'}</div></div><div>${yen(x.amount)} / 年</div><div></div><button class="danger" onclick="removeCategoryEntry(${i})">削除</button></div>`).join(''):'<div class="empty">まだ登録されていません。</div>';
+}
+window.removeCategoryEntry=i=>{state.categories.splice(i,1);renderCategoryEntries();calculate();save()};
+
 function calculate(){
  const p=profile(),startAge=Number(p.mainAge)||32,endAge=Number(p.endAge)||90,partner=Number(p.partnerAge)||35;
  const startAssets=state.assets.reduce((s,x)=>s+x.amount,0);let balance=startAssets,rows=[];
@@ -162,6 +212,10 @@ function calculate(){
   expense=Object.values(baseExpense).reduce((a,b)=>a+b,0)*inflation;
   state.recurring.forEach(x=>{if(age>=x.start&&age<=x.end){let v=x.amount*(x.unit==='month'?12:1)*inflation;if(x.type==='income')income+=v;else expense+=v}});
   state.once.filter(x=>x.age===age).forEach(x=>{if(x.type==='income')income+=x.amount;else expense+=x.amount});
+  state.categories.filter(x=>age>=x.start&&age<=x.end).forEach(x=>{
+   const v=x.amount*inflation;
+   if(x.type==='income')income+=v;else expense+=v;
+  });
   if(age>=Number(p.pensionAge))income+=Number(p.pensionAmount)||0;
   if(age>=partner+Number(p.partnerPensionAge)-partner){} // spouse age handled below
   const partnerAge=partner+yrs;
@@ -206,7 +260,7 @@ $('saveBtn').onclick=save;$('recalcBtn').onclick=calculate;
 inputIds.forEach(id=>$(id).addEventListener('change',()=>{calculate();save()}));
 $('exportBtn').onclick=()=>{let data={profile:profile(),...state};let blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='life-plan-backup.json';a.click();URL.revokeObjectURL(a.href)};
 $('importBtn').onclick=()=>$('fileInput').click();
-$('fileInput').onchange=e=>{let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let d=JSON.parse(r.result);applyProfile(d.profile||{});['annual','recurring','once','assets'].forEach(k=>state[k]=d[k]||[]);renderLists();calculate();save();alert('データを読み込みました。')}catch(err){alert('JSONファイルを読み込めませんでした。')}};r.readAsText(f)};
-load();renderLists();calculate();
+$('fileInput').onchange=e=>{let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let d=JSON.parse(r.result);applyProfile(d.profile||{});['annual','recurring','once','assets','categories'].forEach(k=>state[k]=d[k]||[]);renderLists();calculate();save();alert('データを読み込みました。')}catch(err){alert('JSONファイルを読み込めませんでした。')}};r.readAsText(f)};
+load();renderLists();renderCategoryCards();calculate();
 </script>
 </body></html>
