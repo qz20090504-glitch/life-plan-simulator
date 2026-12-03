@@ -44,10 +44,10 @@ table{width:100%;border-collapse:collapse;font-size:12px;white-space:nowrap}th,t
  <div class="tabs" id="tabs">
   <button class="tab active" data-tab="dashboard">ライフプラン結果</button>
   <button class="tab" data-tab="profile">基本情報</button>
-  <button class="tab" data-tab="annual">年齢別設定</button>
-  <button class="tab" data-tab="events">定期・臨時項目</button>
-  <button class="tab" data-tab="assets">資産・運用</button>
-  <button class="tab" data-tab="assumptions">変動率・年金等</button>
+  
+  
+  
+  
  </div>
  <div id="categoryPages"></div>
  <div id="dashboard" class="tabpage">
@@ -68,71 +68,6 @@ table{width:100%;border-collapse:collapse;font-size:12px;white-space:nowrap}th,t
    <div class="field"><label>第1子の現在年齢</label><input id="child1" type="number" min="0" max="30" value="4"></div>
    <div class="field"><label>第2子の現在年齢</label><input id="child2" type="number" min="0" max="30" value="1"></div>
   </div><div class="notice">初期設定は2027年1月、あなた32歳・配偶者35歳・お子さん4歳と1歳です。終了年齢はあなたを基準にしています。配偶者の年齢も毎年連動して進みます。</div></div>
- </div>
- <div id="annual" class="tabpage hidden">
-  <div class="panel"><div class="section-head"><div><h2>年齢別の収入・支出</h2><div class="muted">年齢を指定して、その年から適用する年間金額を登録します。登録後は次の変更年齢まで引き継ぎます。</div></div></div>
-   <div class="grid2">
-    <div class="field"><label>変更を適用するあなたの年齢</label><input id="editAge" type="number" value="32" min="18" max="110"></div>
-    <div class="field"><label>項目区分</label><select id="entryType"><option value="income">収入</option><option value="expense">支出</option></select></div>
-    <div class="field"><label>項目名</label><input id="entryName" placeholder="例：本人給与、配偶者給与、生活費"></div>
-    <div class="field"><label>年間金額（円）</label><input id="entryAmount" type="number" min="0" step="10000" placeholder="例：4000000"></div>
-   </div><div class="actions"><button id="addAnnual">年齢別項目を追加</button></div>
-  </div>
-  <div class="panel"><h2>登録済みの年齢別設定</h2><div id="annualList" class="muted">まだ登録されていません。</div></div>
- </div>
- <div id="events" class="tabpage hidden">
-  <div class="panel"><h2>定期収入・定期支出</h2><p class="muted">毎月・毎年など、一定期間続く項目を自由に追加できます。</p><div class="grid2">
-   <div class="field"><label>区分</label><select id="recType"><option value="income">定期収入</option><option value="expense">定期支出</option></select></div>
-   <div class="field"><label>項目名</label><input id="recName" placeholder="例：児童手当、保険料"></div>
-   <div class="field"><label>金額（円）</label><input id="recAmount" type="number" min="0" placeholder="例：10000"></div>
-   <div class="field"><label>金額の単位</label><select id="recUnit"><option value="month">月額</option><option value="year">年額</option></select></div>
-   <div class="field"><label>開始年齢（あなた）</label><input id="recStart" type="number" value="32"></div>
-   <div class="field"><label>終了年齢（あなた）</label><input id="recEnd" type="number" value="90"></div>
-  </div><button id="addRecurring">定期項目を追加</button><div id="recList"></div></div>
-  <div class="panel"><h2>臨時収入・臨時支出</h2><p class="muted">旅行、車購入、住宅購入、家電、退職金など、一度だけ発生する金額を登録します。</p><div class="grid2">
-   <div class="field"><label>区分</label><select id="onceType"><option value="expense">臨時支出</option><option value="income">臨時収入</option></select></div>
-   <div class="field"><label>項目名</label><input id="onceName" placeholder="例：車の買い替え、退職金"></div>
-   <div class="field"><label>発生するあなたの年齢</label><input id="onceAge" type="number" value="40"></div>
-   <div class="field"><label>金額（円）</label><input id="onceAmount" type="number" min="0" placeholder="例：3000000"></div>
-  </div><button id="addOnce">臨時項目を追加</button><div id="onceList"></div></div>
- </div>
- <div id="assets" class="tabpage hidden">
-  <div class="panel"><h2>開始時点の金融資産</h2><p class="muted">2027年1月時点の資産額を入力します。入力は後からでも構いません。</p>
-   <div class="grid2"><div class="field"><label>資産カテゴリー</label><input id="assetName" placeholder="例：現金・預貯金、新NISA"></div><div class="field"><label>現在残高（円）</label><input id="assetAmount" type="number" min="0" placeholder="例：3000000"></div></div><button id="addAsset">資産を追加</button><div id="assetList"></div><p><b>開始時点の金融資産合計：<span id="assetTotal">0円</span></b></p>
-  </div>
-  <div class="panel"><h2>資産運用の設定</h2><div class="grid2">
-   <div class="field"><label>基本想定利回り（年率・%）</label><input id="returnRate" type="number" step="0.1" value="3"></div>
-   <div class="field"><label>運用を適用する開始年齢</label><input id="investStart" type="number" value="32"></div>
-   <div class="field"><label>運用を適用する終了年齢</label><input id="investEnd" type="number" value="90"></div>
-   <div class="field"><label>運用益の計算方法</label><select id="returnTiming"><option value="start">年初資産に対して運用</option><option value="average">年間平均残高に対して運用（簡易）</option></select></div>
-  </div><div class="notice">この初版では資産全体に同じ利回りを適用する簡易モデルです。NISA・現金など資産カテゴリー別の利回り設定や積立先の詳細設定は、今後の拡張候補です。</div></div>
- </div>
- 
-<div id="categories" class="tabpage hidden">
- <div class="panel"><h2>13項目の入力画面</h2>
- <p class="muted">各カテゴリーごとに項目名・区分・年間金額・開始年齢・終了年齢を登録できます。登録内容はシミュレーションに反映されます。</p>
- <div class="notice">金額は年間額で入力します。月額の場合は12倍した金額を入力してください。開始年齢から終了年齢まで毎年反映されます。</div></div>
- <div id="categoryCards" class="grid2"></div>
- <div class="panel"><h2>登録した13項目の一覧</h2><div id="categoryEntries"></div></div>
-</div>
-
-<div id="assumptions" class="tabpage hidden">
-  <div class="panel"><h2>変動率・年金・退職金・確定拠出年金</h2><div class="grid2">
-   <div class="field"><label>物価上昇率（年率・%）</label><input id="inflation" type="number" step="0.1" value="2"></div>
-   <div class="field"><label>給与上昇率（年率・%）</label><input id="salaryGrowth" type="number" step="0.1" value="0"></div>
-   <div class="field"><label>本人の退職年齢</label><input id="retireAge" type="number" value="60"></div>
-   <div class="field"><label>配偶者の退職年齢</label><input id="partnerRetireAge" type="number" value="60"></div>
-   <div class="field"><label>本人の退職金（円）</label><input id="retirePay" type="number" min="0" value="0"></div>
-   <div class="field"><label>配偶者の退職金（円）</label><input id="partnerRetirePay" type="number" min="0" value="0"></div>
-   <div class="field"><label>本人の年金受給開始年齢</label><input id="pensionAge" type="number" value="65"></div>
-   <div class="field"><label>本人の年金（年額・円）</label><input id="pensionAmount" type="number" min="0" value="0"></div>
-   <div class="field"><label>配偶者の年金受給開始年齢</label><input id="partnerPensionAge" type="number" value="65"></div>
-   <div class="field"><label>配偶者の年金（年額・円）</label><input id="partnerPensionAmount" type="number" min="0" value="0"></div>
-   <div class="field"><label>確定拠出年金の現在残高（円）</label><input id="dcBalance" type="number" min="0" value="0"></div>
-   <div class="field"><label>確定拠出年金の年間掛金（円）</label><input id="dcContribution" type="number" min="0" value="0"></div>
-   <div class="field"><label>確定拠出年金の受取開始年齢</label><input id="dcStartAge" type="number" value="65"></div>
-   <div class="field"><label>確定拠出年金の受取総額（円）</label><input id="dcPayout" type="number" min="0" value="0"></div>
-  </div><div class="notice">年金・退職金・確定拠出年金は初期値0円です。ねんきん定期便や勤務先の制度などを確認して入力してください。税・社会保険料、年金の物価スライド、受取時の税金は自動判定しないため、必要に応じて支出や受取額に反映してください。</div></div>
  </div>
  <p class="muted" style="text-align:center">データはこのブラウザ内に保存されます。端末変更・ブラウザデータ削除に備えて、JSONバックアップを保存してください。</p>
 </div>
@@ -156,10 +91,10 @@ function renderLists(){
 }
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 window.removeItem=(k,i)=>{state[k].splice(i,1);renderLists();calculate();save()};
-$('addAnnual').onclick=()=>{let age=num('editAge'),name=$('entryName').value.trim(),amount=num('entryAmount');if(!name||!amount){alert('項目名と金額を入力してください。');return}state.annual.push({age,name,amount,type:$('entryType').value});state.annual.sort((a,b)=>a.age-b.age);$('entryName').value='';$('entryAmount').value='';renderLists();calculate();save()};
-$('addRecurring').onclick=()=>{let name=$('recName').value.trim(),amount=num('recAmount');if(!name||!amount){alert('項目名と金額を入力してください。');return}state.recurring.push({name,amount,type:$('recType').value,unit:$('recUnit').value,start:num('recStart'),end:num('recEnd')});$('recName').value='';$('recAmount').value='';renderLists();calculate();save()};
-$('addOnce').onclick=()=>{let name=$('onceName').value.trim(),amount=num('onceAmount');if(!name||!amount){alert('項目名と金額を入力してください。');return}state.once.push({name,amount,type:$('onceType').value,age:num('onceAge')});$('onceName').value='';$('onceAmount').value='';renderLists();calculate();save()};
-$('addAsset').onclick=()=>{let name=$('assetName').value.trim(),amount=num('assetAmount');if(!name||!amount){alert('資産名と金額を入力してください。');return}state.assets.push({name,amount});$('assetName').value='';$('assetAmount').value='';renderLists();calculate();save()};
+
+
+
+
 
 
 const categoryDefs=[
@@ -278,7 +213,7 @@ function drawChart(rows,hasAssets){
 function activateTab(b){document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.tabpage').forEach(x=>x.classList.toggle('hidden',x.id!==b.dataset.tab));}
 document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>activateTab(b));
 $('saveBtn').onclick=save;$('recalcBtn').onclick=calculate;
-inputIds.forEach(id=>$(id).addEventListener('change',()=>{calculate();save()}));
+inputIds.forEach(id=>{const el=$(id);if(el)el.addEventListener('change',()=>{calculate();save()})});
 $('exportBtn').onclick=()=>{let data={profile:profile(),...state};let blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='life-plan-backup.json';a.click();URL.revokeObjectURL(a.href)};
 $('importBtn').onclick=()=>$('fileInput').click();
 $('fileInput').onchange=e=>{let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let d=JSON.parse(r.result);applyProfile(d.profile||{});['annual','recurring','once','assets','categories'].forEach(k=>state[k]=d[k]||[]);renderLists();calculate();save();alert('データを読み込みました。')}catch(err){alert('JSONファイルを読み込めませんでした。')}};r.readAsText(f)};
