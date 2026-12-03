@@ -32,7 +32,7 @@ table{width:100%;border-collapse:collapse;font-size:12px;white-space:nowrap}th,t
 <body>
 <header>
  <div><h1>Life Plan Simulator</h1><p>家族の未来と、90歳までのお金の流れを見える化</p></div>
- <div class="actions"><button class="secondary" id="exportBtn">JSONバックアップ</button><button class="secondary" id="importBtn">読込</button><button id="saveBtn">保存する</button><input type="file" id="fileInput" accept=".json,application/json" class="hidden"></div>
+ <div class="actions"><button class="secondary" id="exportBtn">JSONバックアップ</button><button class="secondary" id="importBtn">読込</button><button class="danger" id="resetBtn">データリセット</button><button id="saveBtn">保存する</button><input type="file" id="fileInput" accept=".json,application/json" class="hidden"></div>
 </header>
 <div class="wrap">
  <div class="summary">
@@ -92,7 +92,7 @@ function save(){
   return false;
  }
 }
-function load(){try{let d=JSON.parse(localStorage.getItem('lifePlanSimulatorV1'));if(d){applyProfile(d.profile||{});['annual','recurring','once','assets','categories'].forEach(k=>state[k]=d[k]||[])}}catch(e){}}
+function load(){try{let d=JSON.parse(localStorage.getItem('lifePlanSimulatorV1'));if(d){applyProfile(d.profile||{});['annual','recurring','once','assets','categories'].forEach(k=>state[k]=d[k]||[]);state.categories.forEach(x=>{if(x.category==='income'){x.type='income';x.categoryTitle='01. 収入（世帯主・配偶者）'}})}}catch(e){}}
 function addRow(list,html){let div=document.createElement('div');div.innerHTML=html;list.appendChild(div)}
 function renderLists(){
  const annual=$('annualList'); if(annual) annual.innerHTML=state.annual.length?state.annual.map((x,i)=>`<div class="item"><div><b>${x.age}歳〜</b><div>${esc(x.name)}（${x.type==='income'?'収入':'支出'}）</div></div><div>${yen(x.amount)}</div><div></div><button class="danger" onclick="removeItem('annual',${i})">削除</button></div>`).join(''):'まだ登録されていません。';
@@ -140,7 +140,7 @@ function buildCategoryPages(){
    <p class="muted">このカテゴリーに関する項目を登録します。項目ごとに開始年齢・終了年齢・年間金額を設定できます。</p>
    <div class="grid2">
     <div class="field"><label>項目名</label><input id="catname_${c.id}" placeholder="例：${c.title.replace(/^\\d+\\. /,'')}"></div>
-    <div class="field"><label>区分</label><select id="cattype_${c.id}"><option value="expense">支出</option><option value="income">収入</option></select></div>
+    <div class="field"><label>区分</label><div style="padding:10px;border:1px solid var(--line);border-radius:9px;background:#f4f7f4;color:var(--green);font-weight:650">収入のみ</div></div>
     <div class="field"><label>年間金額（円）</label><input id="catamount_${c.id}" type="number" min="0" placeholder="金額を入力"></div>
     <div class="field"><label>開始年齢</label><input id="catstart_${c.id}" type="number" value="${Number($('mainAge').value)||32}"></div>
     <div class="field"><label>終了年齢</label><input id="catend_${c.id}" type="number" value="${Number($('endAge').value)||90}"></div>
@@ -155,7 +155,7 @@ function buildCategoryPages(){
 window.addCategoryEntry=id=>{
  const c=categoryDefs.find(x=>x.id===id),name=$('catname_'+id).value.trim(),amount=Number($('catamount_'+id).value)||0;
  if(!name||amount<=0){alert('項目名と年間金額を入力してください。');return}
- state.categories.push({category:id,categoryTitle:c.title,name,amount,type:$('cattype_'+id).value,start:Number($('catstart_'+id).value)||32,end:Number($('catend_'+id).value)||90});
+ state.categories.push({category:id,categoryTitle:c.title,name,amount,type:(id==='income'?'income':($('cattype_'+id)?.value||'expense')),start:Number($('catstart_'+id).value)||32,end:Number($('catend_'+id).value)||90});
  $('catname_'+id).value='';$('catamount_'+id).value='';
  renderCategoryEntries();calculate();save();
 };
@@ -227,6 +227,18 @@ function drawChart(rows,hasAssets){
 function activateTab(b){document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.tabpage').forEach(x=>x.classList.toggle('hidden',x.id!==b.dataset.tab));}
 document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>activateTab(b));
 $('saveBtn').onclick=save;$('recalcBtn').onclick=()=>{graphEnabled=true;calculate();};
+$('resetBtn').onclick=()=>{
+ if(!confirm('保存済みの家族情報・入力項目・資産データをすべて削除して初期状態に戻します。よろしいですか？'))return;
+ try{localStorage.removeItem('lifePlanSimulatorV1');}catch(e){}
+ state.annual=[];state.recurring=[];state.once=[];state.assets=[];state.categories=[];state.results=[];
+ const defaults={startMonth:'2027-01',mainAge:'32',partnerAge:'35',endAge:'90',child1:'4',child2:'1',returnRate:'3',investStart:'32',investEnd:'90',returnTiming:'start',inflation:'2',salaryGrowth:'0',retireAge:'60',partnerRetireAge:'60',retirePay:'0',partnerRetirePay:'0',pensionAge:'65',pensionAmount:'0',partnerPensionAge:'65',partnerPensionAmount:'0',dcBalance:'0',dcContribution:'0',dcStartAge:'65',dcPayout:'0'};
+ applyProfile(defaults);
+ graphEnabled=false;
+ const chart=$('chart');if(chart)chart.innerHTML='';
+ renderCategoryEntries();calculate();
+ const saveButton=$('saveBtn');if(saveButton){saveButton.textContent='保存する';saveButton.classList.remove('saved');}
+ alert('データをリセットしました。');
+};
 inputIds.forEach(id=>{const el=$(id);if(el)el.addEventListener('change',()=>{calculate();save()})});
 $('exportBtn').onclick=()=>{let data={profile:profile(),...state};let blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='life-plan-backup.json';a.click();URL.revokeObjectURL(a.href)};
 $('importBtn').onclick=()=>$('fileInput').click();
