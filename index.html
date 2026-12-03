@@ -83,11 +83,11 @@ function save(){const data={profile:profile(),...state};localStorage.setItem('li
 function load(){try{let d=JSON.parse(localStorage.getItem('lifePlanSimulatorV1'));if(d){applyProfile(d.profile||{});['annual','recurring','once','assets','categories'].forEach(k=>state[k]=d[k]||[])}}catch(e){}}
 function addRow(list,html){let div=document.createElement('div');div.innerHTML=html;list.appendChild(div)}
 function renderLists(){
- $('annualList').innerHTML=state.annual.length?state.annual.map((x,i)=>`<div class="item"><div><b>${x.age}歳〜</b><div>${esc(x.name)}（${x.type==='income'?'収入':'支出'}）</div></div><div>${yen(x.amount)}</div><div></div><button class="danger" onclick="removeItem('annual',${i})">削除</button></div>`).join(''):'まだ登録されていません。';
- $('recList').innerHTML=state.recurring.map((x,i)=>`<div class="item"><div>${esc(x.name)}<div class="muted">${x.type==='income'?'収入':'支出'}・${x.start}〜${x.end}歳</div></div><div>${yen(x.amount)} / ${x.unit==='month'?'月':'年'}</div><div></div><button class="danger" onclick="removeItem('recurring',${i})">削除</button></div>`).join('');
- $('onceList').innerHTML=state.once.map((x,i)=>`<div class="item"><div>${esc(x.name)}<div class="muted">${x.age}歳時・${x.type==='income'?'収入':'支出'}</div></div><div>${yen(x.amount)}</div><div></div><button class="danger" onclick="removeItem('once',${i})">削除</button></div>`).join('');
- $('assetList').innerHTML=state.assets.map((x,i)=>`<div class="item"><div>${esc(x.name)}</div><div>${yen(x.amount)}</div><div></div><button class="danger" onclick="removeItem('assets',${i})">削除</button></div>`).join('');
- $('assetTotal').textContent=yen(state.assets.reduce((s,x)=>s+x.amount,0));
+ const annual=$('annualList'); if(annual) annual.innerHTML=state.annual.length?state.annual.map((x,i)=>`<div class="item"><div><b>${x.age}歳〜</b><div>${esc(x.name)}（${x.type==='income'?'収入':'支出'}）</div></div><div>${yen(x.amount)}</div><div></div><button class="danger" onclick="removeItem('annual',${i})">削除</button></div>`).join(''):'まだ登録されていません。';
+ const rec=$('recList'); if(rec) rec.innerHTML=state.recurring.map((x,i)=>`<div class="item"><div>${esc(x.name)}<div class="muted">${x.type==='income'?'収入':'支出'}・${x.start}〜${x.end}歳</div></div><div>${yen(x.amount)} / ${x.unit==='month'?'月':'年'}</div><div></div><button class="danger" onclick="removeItem('recurring',${i})">削除</button></div>`).join('');
+ const once=$('onceList'); if(once) once.innerHTML=state.once.map((x,i)=>`<div class="item"><div>${esc(x.name)}<div class="muted">${x.age}歳時・${x.type==='income'?'収入':'支出'}</div></div><div>${yen(x.amount)}</div><div></div><button class="danger" onclick="removeItem('once',${i})">削除</button></div>`).join('');
+ const assets=$('assetList'); if(assets) assets.innerHTML=state.assets.map((x,i)=>`<div class="item"><div>${esc(x.name)}</div><div>${yen(x.amount)}</div><div></div><button class="danger" onclick="removeItem('assets',${i})">削除</button></div>`).join('');
+ const total=$('assetTotal'); if(total) total.textContent=yen(state.assets.reduce((s,x)=>s+x.amount,0));
 }
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 window.removeItem=(k,i)=>{state[k].splice(i,1);renderLists();calculate();save()};
