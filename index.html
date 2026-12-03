@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#315f4b">
+<title>Life Plan Simulator</title>
+<style>
+:root{--green:#315f4b;--green2:#477d62;--pale:#edf4ef;--bg:#f5f7f5;--ink:#24332b;--muted:#718078;--line:#dce5de;--red:#d96b61;--blue:#4b83b8;--gold:#d6a447}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans JP",sans-serif}
+header{background:var(--green);color:white;padding:20px max(18px,calc((100% - 1180px)/2));display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+header h1{font-size:20px;margin:0}header p{font-size:12px;opacity:.85;margin:5px 0 0}
+button,.btn{border:0;border-radius:10px;padding:10px 14px;background:var(--green);color:white;font-weight:650;cursor:pointer;font-size:13px}
+button.secondary{background:white;color:var(--green);border:1px solid var(--line)}button.danger{background:#fff0ee;color:#a9443c}
+.wrap{max-width:1180px;margin:20px auto;padding:0 16px}.summary{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+.metric,.panel{background:white;border:1px solid var(--line);border-radius:15px;padding:16px;box-shadow:0 2px 8px #1c3b2910}
+.metric span{font-size:12px;color:var(--muted)}.metric strong{display:block;font-size:23px;margin-top:8px;color:var(--green)}.metric small{color:var(--muted)}
+.tabs{display:flex;gap:7px;overflow:auto;padding:5px 0 12px}.tab{white-space:nowrap;background:white;color:var(--muted);border:1px solid var(--line)}.tab.active{background:var(--green);color:white}
+.layout{display:grid;grid-template-columns:260px minmax(0,1fr);gap:14px}.side{align-self:start;position:sticky;top:10px}.side h3,.panel h2{margin:0 0 12px;font-size:16px}.side button{width:100%;text-align:left;margin:3px 0;background:transparent;color:var(--ink);border:1px solid transparent}.side button.active{background:var(--pale);color:var(--green);border-color:#c9dbce}
+.content{min-width:0}.panel{margin-bottom:14px}.muted{color:var(--muted);font-size:12px;line-height:1.6}.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+label{display:block;font-size:12px;color:var(--muted);margin-bottom:5px}input,select{width:100%;border:1px solid var(--line);border-radius:9px;padding:10px;background:#fff;color:var(--ink);font:inherit;min-width:0}
+.field{margin-bottom:11px}.field small{font-size:11px;color:var(--muted)}.section-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
+.item{display:grid;grid-template-columns:1.3fr .8fr .8fr auto;gap:8px;align-items:end;padding:11px 0;border-bottom:1px solid #edf1ed}.item:last-child{border-bottom:0}
+.item .field{margin:0}.item button{padding:9px 11px}
+table{width:100%;border-collapse:collapse;font-size:12px;white-space:nowrap}th,td{padding:10px 9px;border-bottom:1px solid var(--line);text-align:right}th{background:#f4f7f4;color:var(--muted);font-weight:600}td:first-child,th:first-child{text-align:left}
+.table-wrap{overflow:auto}.chart{width:100%;height:330px;display:block}.legend{display:flex;gap:15px;flex-wrap:wrap;font-size:12px;color:var(--muted)}.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
+.notice{background:#f5f8f5;border-left:3px solid var(--green2);padding:11px 13px;border-radius:7px;font-size:12px;line-height:1.7;color:#53645a}
+.hidden{display:none!important}.actions{display:flex;gap:8px;flex-wrap:wrap}.empty{padding:22px;text-align:center;color:var(--muted);font-size:13px}
+@media(max-width:760px){.summary{grid-template-columns:repeat(2,1fr)}.layout{grid-template-columns:1fr}.side{position:static}.side nav{display:flex;overflow:auto;gap:5px}.side button{width:auto;white-space:nowrap}.grid2{grid-template-columns:1fr}.item{grid-template-columns:1fr 1fr}.item .field:first-child{grid-column:1/-1}.chart{height:280px}header{padding:16px}.wrap{margin:12px auto}}
+</style>
+</head>
+<body>
+<header>
+ <div><h1>Life Plan Simulator</h1><p>家族の未来と、90歳までのお金の流れを見える化</p></div>
+ <div class="actions"><button class="secondary" id="exportBtn">JSONバックアップ</button><button class="secondary" id="importBtn">読込</button><button id="saveBtn">保存する</button><input type="file" id="fileInput" accept=".json,application/json" class="hidden"></div>
+</header>
+<div class="wrap">
+ <div class="summary">
+  <div class="metric"><span>シミュレーション開始資産</span><strong id="mStart">未入力</strong><small>2027年1月時点</small></div>
+  <div class="metric"><span>90歳時点の予想資産</span><strong id="mEnd">未入力</strong><small>設定条件に基づく試算</small></div>
+  <div class="metric"><span>資産ピーク年齢</span><strong id="mPeak">--</strong><small id="mPeakVal">資産入力後に表示</small></div>
+  <div class="metric"><span>資産枯渇予想</span><strong id="mDeplete">--</strong><small>資産残高が0円以下になる年齢</small></div>
+ </div>
+ <div class="tabs">
+  <button class="tab active" data-tab="dashboard">ライフプラン結果</button>
+  <button class="tab" data-tab="profile">基本情報</button>
+  <button class="tab" data-tab="annual">年齢別設定</button>
+  <button class="tab" data-tab="events">定期・臨時項目</button>
+  <button class="tab" data-tab="assets">資産・運用</button>
+  <button class="tab" data-tab="assumptions">変動率・年金等</button>
+ </div>
+ <div id="dashboard" class="tabpage">
+  <div class="panel">
+   <div class="section-head"><div><h2>資産推移・キャッシュフロー</h2><div class="muted">年齢ごとの年間収支と、運用を反映した年末資産残高</div></div><button id="recalcBtn">再計算</button></div>
+   <svg id="chart" class="chart" viewBox="0 0 900 330" role="img" aria-label="ライフプラン推移グラフ"></svg>
+   <div class="legend"><span><i class="dot" style="background:#477d62"></i>年間収入</span><span><i class="dot" style="background:#d96b61"></i>年間支出</span><span><i class="dot" style="background:#4b83b8"></i>年末金融資産</span></div>
+   <p class="muted">※入力された条件による概算です。税金・社会保険料・運用商品の価格変動などは、設定した金額や率に基づく簡易計算です。</p>
+  </div>
+  <div class="panel"><h2>年齢別シミュレーション</h2><div class="table-wrap"><table><thead><tr><th>年</th><th>あなた</th><th>配偶者</th><th>年間収入</th><th>年間支出</th><th>年間収支</th><th>年末資産</th></tr></thead><tbody id="resultRows"><tr><td colspan="7" class="empty">基本情報と金額を入力すると結果が表示されます。</td></tr></tbody></table></div></div>
+ </div>
+ <div id="profile" class="tabpage hidden">
+  <div class="panel"><h2>家族・シミュレーション期間</h2><div class="grid2">
+   <div class="field"><label>シミュレーション開始年月</label><input id="startMonth" type="month" value="2027-01"></div>
+   <div class="field"><label>あなたの現在年齢</label><input id="mainAge" type="number" min="18" max="90" value="32"></div>
+   <div class="field"><label>配偶者の現在年齢</label><input id="partnerAge" type="number" min="18" max="100" value="35"></div>
+   <div class="field"><label>シミュレーション終了年齢（あなた）</label><input id="endAge" type="number" min="50" max="110" value="90"></div>
+   <div class="field"><label>第1子の現在年齢</label><input id="child1" type="number" min="0" max="30" value="4"></div>
+   <div class="field"><label>第2子の現在年齢</label><input id="child2" type="number" min="0" max="30" value="1"></div>
+  </div><div class="notice">初期設定は2027年1月、あなた32歳・配偶者35歳・お子さん4歳と1歳です。終了年齢はあなたを基準にしています。配偶者の年齢も毎年連動して進みます。</div></div>
+ </div>
+ <div id="annual" class="tabpage hidden">
+  <div class="panel"><div class="section-head"><div><h2>年齢別の収入・支出</h2><div class="muted">年齢を指定して、その年から適用する年間金額を登録します。登録後は次の変更年齢まで引き継ぎます。</div></div></div>
+   <div class="grid2">
+    <div class="field"><label>変更を適用するあなたの年齢</label><input id="editAge" type="number" value="32" min="18" max="110"></div>
+    <div class="field"><label>項目区分</label><select id="entryType"><option value="income">収入</option><option value="expense">支出</option></select></div>
+    <div class="field"><label>項目名</label><input id="entryName" placeholder="例：本人給与、配偶者給与、生活費"></div>
+    <div class="field"><label>年間金額（円）</label><input id="entryAmount" type="number" min="0" step="10000" placeholder="例：4000000"></div>
+   </div><div class="actions"><button id="addAnnual">年齢別項目を追加</button></div>
+  </div>
+  <div class="panel"><h2>登録済みの年齢別設定</h2><div id="annualList" class="muted">まだ登録されていません。</div></div>
+ </div>
+ <div id="events" class="tabpage hidden">
+  <div class="panel"><h2>定期収入・定期支出</h2><p class="muted">毎月・毎年など、一定期間続く項目を自由に追加できます。</p><div class="grid2">
+   <div class="field"><label>区分</label><select id="recType"><option value="income">定期収入</option><option value="expense">定期支出</option></select></div>
+   <div class="field"><label>項目名</label><input id="recName" placeholder="例：児童手当、保険料"></div>
+   <div class="field"><label>金額（円）</label><input id="recAmount" type="number" min="0" placeholder="例：10000"></div>
+   <div class="field"><label>金額の単位</label><select id="recUnit"><option value="month">月額</option><option value="year">年額</option></select></div>
+   <div class="field"><label>開始年齢（あなた）</label><input id="recStart" type="number" value="32"></div>
+   <div class="field"><label>終了年齢（あなた）</label><input id="recEnd" type="number" value="90"></div>
+  </div><button id="addRecurring">定期項目を追加</button><div id="recList"></div></div>
+  <div class="panel"><h2>臨時収入・臨時支出</h2><p class="muted">旅行、車購入、住宅購入、家電、退職金など、一度だけ発生する金額を登録します。</p><div class="grid2">
+   <div class="field"><label>区分</label><select id="onceType"><option value="expense">臨時支出</option><option value="income">臨時収入</option></select></div>
+   <div class="field"><label>項目名</label><input id="onceName" placeholder="例：車の買い替え、退職金"></div>
+   <div class="field"><label>発生するあなたの年齢</label><input id="onceAge" type="number" value="40"></div>
+   <div class="field"><label>金額（円）</label><input id="onceAmount" type="number" min="0" placeholder="例：3000000"></div>
+  </div><button id="addOnce">臨時項目を追加</button><div id="onceList"></div></div>
+ </div>
+ <div id="assets" class="tabpage hidden">
+  <div class="panel"><h2>開始時点の金融資産</h2><p class="muted">2027年1月時点の資産額を入力します。入力は後からでも構いません。</p>
+   <div class="grid2"><div class="field"><label>資産カテゴリー</label><input id="assetName" placeholder="例：現金・預貯金、新NISA"></div><div class="field"><label>現在残高（円）</label><input id="assetAmount" type="number" min="0" placeholder="例：3000000"></div></div><button id="addAsset">資産を追加</button><div id="assetList"></div><p><b>開始時点の金融資産合計：<span id="assetTotal">0円</span></b></p>
+  </div>
+  <div class="panel"><h2>資産運用の設定</h2><div class="grid2">
+   <div class="field"><label>基本想定利回り（年率・%）</label><input id="returnRate" type="number" step="0.1" value="3"></div>
+   <div class="field"><label>運用を適用する開始年齢</label><input id="investStart" type="number" value="32"></div>
+   <div class="field"><label>運用を適用する終了年齢</label><input id="investEnd" type="number" value="90"></div>
+   <div class="field"><label>運用益の計算方法</label><select id="returnTiming"><option value="start">年初資産に対して運用</option><option value="average">年間平均残高に対して運用（簡易）</option></select></div>
+  </div><div class="notice">この初版では資産全体に同じ利回りを適用する簡易モデルです。NISA・現金など資産カテゴリー別の利回り設定や積立先の詳細設定は、今後の拡張候補です。</div></div>
+ </div>
+ <div id="assumptions" class="tabpage hidden">
+  <div class="panel"><h2>変動率・年金・退職金・確定拠出年金</h2><div class="grid2">
+   <div class="field"><label>物価上昇率（年率・%）</label><input id="inflation" type="number" step="0.1" value="2"></div>
+   <div class="field"><label>給与上昇率（年率・%）</label><input id="salaryGrowth" type="number" step="0.1" value="0"></div>
+   <div class="field"><label>本人の退職年齢</label><input id="retireAge" type="number" value="60"></div>
+   <div class="field"><label>配偶者の退職年齢</label><input id="partnerRetireAge" type="number" value="60"></div>
+   <div class="field"><label>本人の退職金（円）</label><input id="retirePay" type="number" min="0" value="0"></div>
+   <div class="field"><label>配偶者の退職金（円）</label><input id="partnerRetirePay" type="number" min="0" value="0"></div>
+   <div class="field"><label>本人の年金受給開始年齢</label><input id="pensionAge" type="number" value="65"></div>
+   <div class="field"><label>本人の年金（年額・円）</label><input id="pensionAmount" type="number" min="0" value="0"></div>
+   <div class="field"><label>配偶者の年金受給開始年齢</label><input id="partnerPensionAge" type="number" value="65"></div>
+   <div class="field"><label>配偶者の年金（年額・円）</label><input id="partnerPensionAmount" type="number" min="0" value="0"></div>
+   <div class="field"><label>確定拠出年金の現在残高（円）</label><input id="dcBalance" type="number" min="0" value="0"></div>
+   <div class="field"><label>確定拠出年金の年間掛金（円）</label><input id="dcContribution" type="number" min="0" value="0"></div>
+   <div class="field"><label>確定拠出年金の受取開始年齢</label><input id="dcStartAge" type="number" value="65"></div>
+   <div class="field"><label>確定拠出年金の受取総額（円）</label><input id="dcPayout" type="number" min="0" value="0"></div>
+  </div><div class="notice">年金・退職金・確定拠出年金は初期値0円です。ねんきん定期便や勤務先の制度などを確認して入力してください。税・社会保険料、年金の物価スライド、受取時の税金は自動判定しないため、必要に応じて支出や受取額に反映してください。</div></div>
+ </div>
+ <p class="muted" style="text-align:center">データはこのブラウザ内に保存されます。端末変更・ブラウザデータ削除に備えて、JSONバックアップを保存してください。</p>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const yen=n=>Number.isFinite(n)?Math.round(n).toLocaleString('ja-JP')+'円':'--';
+const num=id=>Number($(id).value)||0;
+const state={annual:[],recurring:[],once:[],assets:[],results:[]};
+const inputIds=['startMonth','mainAge','partnerAge','endAge','child1','child2','returnRate','investStart','investEnd','returnTiming','inflation','salaryGrowth','retireAge','partnerRetireAge','retirePay','partnerRetirePay','pensionAge','pensionAmount','partnerPensionAge','partnerPensionAmount','dcBalance','dcContribution','dcStartAge','dcPayout'];
+function profile(){let p={};inputIds.forEach(id=>p[id]=$(id).value);return p}
+function applyProfile(p){inputIds.forEach(id=>{if(p[id]!==undefined)$(id).value=p[id]})}
+function save(){const data={profile:profile(),...state};localStorage.setItem('lifePlanSimulatorV1',JSON.stringify(data));$('saveBtn').textContent='保存しました';setTimeout(()=>$('saveBtn').textContent='保存する',1300)}
+function load(){try{let d=JSON.parse(localStorage.getItem('lifePlanSimulatorV1'));if(d){applyProfile(d.profile||{});['annual','recurring','once','assets'].forEach(k=>state[k]=d[k]||[])}}catch(e){}}
+function addRow(list,html){let div=document.createElement('div');div.innerHTML=html;list.appendChild(div)}
+function renderLists(){
+ $('annualList').innerHTML=state.annual.length?state.annual.map((x,i)=>`<div class="item"><div><b>${x.age}歳〜</b><div>${esc(x.name)}（${x.type==='income'?'収入':'支出'}）</div></div><div>${yen(x.amount)}</div><div></div><button class="danger" onclick="removeItem('annual',${i})">削除</button></div>`).join(''):'まだ登録されていません。';
+ $('recList').innerHTML=state.recurring.map((x,i)=>`<div class="item"><div>${esc(x.name)}<div class="muted">${x.type==='income'?'収入':'支出'}・${x.start}〜${x.end}歳</div></div><div>${yen(x.amount)} / ${x.unit==='month'?'月':'年'}</div><div></div><button class="danger" onclick="removeItem('recurring',${i})">削除</button></div>`).join('');
+ $('onceList').innerHTML=state.once.map((x,i)=>`<div class="item"><div>${esc(x.name)}<div class="muted">${x.age}歳時・${x.type==='income'?'収入':'支出'}</div></div><div>${yen(x.amount)}</div><div></div><button class="danger" onclick="removeItem('once',${i})">削除</button></div>`).join('');
+ $('assetList').innerHTML=state.assets.map((x,i)=>`<div class="item"><div>${esc(x.name)}</div><div>${yen(x.amount)}</div><div></div><button class="danger" onclick="removeItem('assets',${i})">削除</button></div>`).join('');
+ $('assetTotal').textContent=yen(state.assets.reduce((s,x)=>s+x.amount,0));
+}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+window.removeItem=(k,i)=>{state[k].splice(i,1);renderLists();calculate();save()};
+$('addAnnual').onclick=()=>{let age=num('editAge'),name=$('entryName').value.trim(),amount=num('entryAmount');if(!name||!amount){alert('項目名と金額を入力してください。');return}state.annual.push({age,name,amount,type:$('entryType').value});state.annual.sort((a,b)=>a.age-b.age);$('entryName').value='';$('entryAmount').value='';renderLists();calculate();save()};
+$('addRecurring').onclick=()=>{let name=$('recName').value.trim(),amount=num('recAmount');if(!name||!amount){alert('項目名と金額を入力してください。');return}state.recurring.push({name,amount,type:$('recType').value,unit:$('recUnit').value,start:num('recStart'),end:num('recEnd')});$('recName').value='';$('recAmount').value='';renderLists();calculate();save()};
+$('addOnce').onclick=()=>{let name=$('onceName').value.trim(),amount=num('onceAmount');if(!name||!amount){alert('項目名と金額を入力してください。');return}state.once.push({name,amount,type:$('onceType').value,age:num('onceAge')});$('onceName').value='';$('onceAmount').value='';renderLists();calculate();save()};
+$('addAsset').onclick=()=>{let name=$('assetName').value.trim(),amount=num('assetAmount');if(!name||!amount){alert('資産名と金額を入力してください。');return}state.assets.push({name,amount});$('assetName').value='';$('assetAmount').value='';renderLists();calculate();save()};
+function calculate(){
+ const p=profile(),startAge=Number(p.mainAge)||32,endAge=Number(p.endAge)||90,partner=Number(p.partnerAge)||35;
+ const startAssets=state.assets.reduce((s,x)=>s+x.amount,0);let balance=startAssets,rows=[];
+ let baseIncome={},baseExpense={};
+ for(let age=startAge;age<=endAge;age++){
+  state.annual.filter(x=>x.age===age).forEach(x=>{(x.type==='income'?baseIncome:baseExpense)[x.name]=x.amount});
+  let income=Object.values(baseIncome).reduce((a,b)=>a+b,0),expense=Object.values(baseExpense).reduce((a,b)=>a+b,0);
+  const yrs=age-startAge, inflation=Math.pow(1+(Number(p.inflation)||0)/100,yrs),salaryFactor=Math.pow(1+(Number(p.salaryGrowth)||0)/100,yrs);
+  income=Object.entries(baseIncome).reduce((s,[n,v])=>s+v*(/給与|給料|収入/.test(n)?salaryFactor:1),0);
+  expense=Object.values(baseExpense).reduce((a,b)=>a+b,0)*inflation;
+  state.recurring.forEach(x=>{if(age>=x.start&&age<=x.end){let v=x.amount*(x.unit==='month'?12:1)*inflation;if(x.type==='income')income+=v;else expense+=v}});
+  state.once.filter(x=>x.age===age).forEach(x=>{if(x.type==='income')income+=x.amount;else expense+=x.amount});
+  if(age>=Number(p.pensionAge))income+=Number(p.pensionAmount)||0;
+  if(age>=partner+Number(p.partnerPensionAge)-partner){} // spouse age handled below
+  const partnerAge=partner+yrs;
+  if(partnerAge>=Number(p.partnerPensionAge))income+=Number(p.partnerPensionAmount)||0;
+  if(age===Number(p.retireAge))income+=Number(p.retirePay)||0;
+  if(partnerAge===Number(p.partnerRetireAge))income+=Number(p.partnerRetirePay)||0;
+  if(age>=Number(p.dcStartAge)&&Number(p.dcPayout)>0&&age===Number(p.dcStartAge))income+=Number(p.dcPayout);
+  const rate=(age>=Number(p.investStart)&&age<=Number(p.investEnd)?Number(p.returnRate)||0:0)/100;
+  const contribution=Number(p.dcContribution)||0;
+  let investment=balance*rate;
+  let net=income-expense;
+  balance=Math.max(-1e15,balance+investment+net);
+  rows.push({age,partnerAge,year:(Number((p.startMonth||'2027-01').slice(0,4))+yrs),income,expense,net,balance});
+ }
+ state.results=rows;
+ $('mStart').textContent=startAssets?yen(startAssets):'未入力';
+ $('mEnd').textContent=startAssets?yen(rows.at(-1)?.balance||0):'未入力';
+ let peak=rows.reduce((a,b)=>b.balance>a.balance?b:a,rows[0]||{age:0,balance:0});
+ $('mPeak').textContent=startAssets?peak.age+'歳':'--';$('mPeakVal').textContent=startAssets?yen(peak.balance):'資産入力後に表示';
+ let dep=rows.find(r=>r.balance<0);$('mDeplete').textContent=startAssets?(dep?dep.age+'歳':'90歳まで枯渇なし'):'--';
+ $('resultRows').innerHTML=rows.map(r=>`<tr><td>${r.year}年</td><td>${r.age}歳</td><td>${r.partnerAge}歳</td><td>${yen(r.income)}</td><td>${yen(r.expense)}</td><td style="color:${r.net<0?'#c6534b':'#315f4b'}">${yen(r.net)}</td><td><b>${yen(r.balance)}</b></td></tr>`).join('');
+ drawChart(rows,startAssets>0);return rows;
+}
+function drawChart(rows,hasAssets){
+ const svg=$('chart');if(!rows.length){svg.innerHTML='';return}
+ const W=900,H=330,L=65,R=25,T=20,B=45,iw=W-L-R,ih=H-T-B;
+ const maxFlow=Math.max(1,...rows.map(r=>Math.max(r.income,r.expense))),maxBal=Math.max(1,...rows.map(r=>Math.max(0,r.balance)));
+ const minBal=Math.min(0,...rows.map(r=>r.balance)),range=maxBal-minBal||1;
+ const x=i=>L+(rows.length===1?iw/2:i/(rows.length-1)*iw),yFlow=v=>T+ih-v/maxFlow*ih,yBal=v=>T+ih-(v-minBal)/range*ih;
+ let s='';
+ for(let j=0;j<=4;j++){let yy=T+j*ih/4;s+=`<line x1="${L}" y1="${yy}" x2="${W-R}" y2="${yy}" stroke="#e5ebe6"/><text x="${L-9}" y="${yy+4}" text-anchor="end" font-size="10" fill="#829087">${Math.round(maxFlow*(1-j/4)/10000)/100}百万円</text>`}
+ let step=Math.max(1,Math.floor(rows.length/8));rows.forEach((r,i)=>{if(i%step===0||i===rows.length-1)s+=`<text x="${x(i)}" y="${H-15}" text-anchor="middle" font-size="10" fill="#718078">${r.age}歳</text>`});
+ const bw=Math.max(2,Math.min(8,iw/rows.length*.27));
+ rows.forEach((r,i)=>{let xx=x(i);s+=`<rect x="${xx-bw-1}" y="${yFlow(r.income)}" width="${bw}" height="${Math.max(1,T+ih-yFlow(r.income))}" rx="1" fill="#6eaa83"/><rect x="${xx+1}" y="${yFlow(r.expense)}" width="${bw}" height="${Math.max(1,T+ih-yFlow(r.expense))}" rx="1" fill="#e58b7f"/>`});
+ let points=rows.map((r,i)=>`${x(i)},${yBal(r.balance)}`).join(' ');
+ s+=`<polyline points="${points}" fill="none" stroke="#4b83b8" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>`;
+ s+=`<text x="${W-R}" y="13" text-anchor="end" font-size="10" fill="#4b83b8">金融資産残高（右軸）</text>`;
+ svg.innerHTML=s;
+}
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.tabpage').forEach(x=>x.classList.toggle('hidden',x.id!==b.dataset.tab))});
+$('saveBtn').onclick=save;$('recalcBtn').onclick=calculate;
+inputIds.forEach(id=>$(id).addEventListener('change',()=>{calculate();save()}));
+$('exportBtn').onclick=()=>{let data={profile:profile(),...state};let blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='life-plan-backup.json';a.click();URL.revokeObjectURL(a.href)};
+$('importBtn').onclick=()=>$('fileInput').click();
+$('fileInput').onchange=e=>{let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let d=JSON.parse(r.result);applyProfile(d.profile||{});['annual','recurring','once','assets'].forEach(k=>state[k]=d[k]||[]);renderLists();calculate();save();alert('データを読み込みました。')}catch(err){alert('JSONファイルを読み込めませんでした。')}};r.readAsText(f)};
+load();renderLists();calculate();
+</script>
+</body></html>
