@@ -11,7 +11,7 @@
 header{background:var(--green);color:white;padding:20px max(18px,calc((100% - 1180px)/2));display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
 header h1{font-size:20px;margin:0}header p{font-size:12px;opacity:.85;margin:5px 0 0}
 button,.btn{border:0;border-radius:10px;padding:10px 14px;background:var(--green);color:white;font-weight:650;cursor:pointer;font-size:13px}
-button.secondary{background:white;color:var(--green);border:1px solid var(--line)}button.danger{background:#fff0ee;color:#a9443c}
+button.secondary{background:white;color:var(--green);border:1px solid var(--line)}button.danger{background:#fff0ee;color:#a9443c}#saveBtn.saved{background:#2f7650!important;color:#fff!important;border:1px solid #2f7650!important}
 .wrap{max-width:1180px;margin:20px auto;padding:0 16px}.summary{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
 .metric,.panel{background:white;border:1px solid var(--line);border-radius:15px;padding:16px;box-shadow:0 2px 8px #1c3b2910}
 .metric span{font-size:12px;color:var(--muted)}.metric strong{display:block;font-size:23px;margin-top:8px;color:var(--green)}.metric small{color:var(--muted)}
@@ -84,10 +84,10 @@ function save(){
  try{
   const data={profile:profile(),...state};
   localStorage.setItem('lifePlanSimulatorV1',JSON.stringify(data));
-  if(button){button.textContent='保存しました';button.style.background='#2f7650';}
+  if(button){button.textContent='保存しました';button.classList.add('saved');button.setAttribute('aria-live','polite');}
   return true;
  }catch(error){
-  if(button){button.textContent='保存できません';button.style.background='#b94b43';}
+  if(button){button.textContent='保存できません';button.classList.remove('saved');}
   alert('保存できませんでした。ブラウザのプライベートブラウズ設定やストレージ容量を確認してください。');
   return false;
  }
@@ -167,6 +167,7 @@ function renderCategoryEntries(){
  });
 }
 window.removeCategoryEntry=i=>{state.categories.splice(i,1);renderCategoryEntries();calculate();save()};
+let graphEnabled=false;
 function calculate(){
  const p=profile(),startAge=Number(p.mainAge)||32,endAge=Number(p.endAge)||90,partner=Number(p.partnerAge)||35;
  const startAssets=state.assets.reduce((s,x)=>s+x.amount,0);let balance=startAssets,rows=[];
@@ -204,7 +205,8 @@ function calculate(){
  $('mPeak').textContent=startAssets?peak.age+'歳':'--';$('mPeakVal').textContent=startAssets?yen(peak.balance):'資産入力後に表示';
  let dep=rows.find(r=>r.balance<0);$('mDeplete').textContent=startAssets?(dep?dep.age+'歳':'90歳まで枯渇なし'):'--';
  $('resultRows').innerHTML=rows.map(r=>`<tr><td>${r.year}年</td><td>${r.age}歳</td><td>${r.partnerAge}歳</td><td>${yen(r.income)}</td><td>${yen(r.expense)}</td><td style="color:${r.net<0?'#c6534b':'#315f4b'}">${yen(r.net)}</td><td><b>${yen(r.balance)}</b></td></tr>`).join('');
- drawChart(rows,startAssets>0);return rows;
+ if(graphEnabled) drawChart(rows,startAssets>0); else { const chart=$('chart'); if(chart) chart.innerHTML=''; }
+ return rows;
 }
 function drawChart(rows,hasAssets){
  const svg=$('chart');if(!rows.length){svg.innerHTML='';return}
@@ -224,11 +226,11 @@ function drawChart(rows,hasAssets){
 }
 function activateTab(b){document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.tabpage').forEach(x=>x.classList.toggle('hidden',x.id!==b.dataset.tab));}
 document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>activateTab(b));
-$('saveBtn').onclick=save;$('recalcBtn').onclick=calculate;
+$('saveBtn').onclick=save;$('recalcBtn').onclick=()=>{graphEnabled=true;calculate();};
 inputIds.forEach(id=>{const el=$(id);if(el)el.addEventListener('change',()=>{calculate();save()})});
 $('exportBtn').onclick=()=>{let data={profile:profile(),...state};let blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='life-plan-backup.json';a.click();URL.revokeObjectURL(a.href)};
 $('importBtn').onclick=()=>$('fileInput').click();
 $('fileInput').onchange=e=>{let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let d=JSON.parse(r.result);applyProfile(d.profile||{});['annual','recurring','once','assets','categories'].forEach(k=>state[k]=d[k]||[]);renderLists();calculate();save();alert('データを読み込みました。')}catch(err){alert('JSONファイルを読み込めませんでした。')}};r.readAsText(f)};
-load();renderLists();buildCategoryPages();document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>activateTab(b));calculate();
+load();renderLists();buildCategoryPages();document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>activateTab(b));graphEnabled=false;calculate();
 </script>
 </body></html>
