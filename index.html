@@ -41,15 +41,15 @@ table{width:100%;border-collapse:collapse;font-size:12px;white-space:nowrap}th,t
   <div class="metric"><span>資産ピーク年齢</span><strong id="mPeak">--</strong><small id="mPeakVal">資産入力後に表示</small></div>
   <div class="metric"><span>資産枯渇予想</span><strong id="mDeplete">--</strong><small>資産残高が0円以下になる年齢</small></div>
  </div>
- <div class="tabs">
+ <div class="tabs" id="tabs">
   <button class="tab active" data-tab="dashboard">ライフプラン結果</button>
   <button class="tab" data-tab="profile">基本情報</button>
   <button class="tab" data-tab="annual">年齢別設定</button>
   <button class="tab" data-tab="events">定期・臨時項目</button>
   <button class="tab" data-tab="assets">資産・運用</button>
   <button class="tab" data-tab="assumptions">変動率・年金等</button>
-  <button class="tab" data-tab="categories">13項目入力</button>
  </div>
+ <div id="categoryPages"></div>
  <div id="dashboard" class="tabpage">
   <div class="panel">
    <div class="section-head"><div><h2>資産推移・キャッシュフロー</h2><div class="muted">年齢ごとの年間収支と、運用を反映した年末資産残高</div></div><button id="recalcBtn">再計算</button></div>
@@ -161,6 +161,7 @@ $('addRecurring').onclick=()=>{let name=$('recName').value.trim(),amount=num('re
 $('addOnce').onclick=()=>{let name=$('onceName').value.trim(),amount=num('onceAmount');if(!name||!amount){alert('項目名と金額を入力してください。');return}state.once.push({name,amount,type:$('onceType').value,age:num('onceAge')});$('onceName').value='';$('onceAmount').value='';renderLists();calculate();save()};
 $('addAsset').onclick=()=>{let name=$('assetName').value.trim(),amount=num('assetAmount');if(!name||!amount){alert('資産名と金額を入力してください。');return}state.assets.push({name,amount});$('assetName').value='';$('assetAmount').value='';renderLists();calculate();save()};
 
+
 const categoryDefs=[
 ['income','01. 収入（世帯主・配偶者）','給与・副業・再雇用など'],
 ['retirement','02. 退職金','本人・配偶者の退職金や受取時期'],
@@ -176,30 +177,49 @@ const categoryDefs=[
 ['dc','12. 確定拠出年金','掛金・残高・受取時期など'],
 ['rates','13. 変動率の設定','物価・給与上昇率・金利など']
 ].map(([id,title,desc])=>({id,title,desc}));
-function renderCategoryCards(){
- const host=$('categoryCards'); if(!host)return;
- host.innerHTML=categoryDefs.map(c=>`<div class="panel" style="margin:0">
- <h2>${c.title}</h2><p class="muted">${c.desc}</p><div class="grid2">
- <div class="field"><label>項目名</label><input id="catname_${c.id}" placeholder="項目名"></div>
- <div class="field"><label>区分</label><select id="cattype_${c.id}"><option value="expense">支出</option><option value="income">収入</option></select></div>
- <div class="field"><label>年間金額（円）</label><input id="catamount_${c.id}" type="number" min="0" placeholder="金額"></div>
- <div class="field"><label>開始年齢</label><input id="catstart_${c.id}" type="number" value="${Number($('mainAge').value)||32}"></div>
- <div class="field"><label>終了年齢</label><input id="catend_${c.id}" type="number" value="${Number($('endAge').value)||90}"></div>
- </div><button onclick="addCategoryEntry('${c.id}')">この項目を登録</button></div>`).join('');
+
+function buildCategoryPages(){
+ const nav=$('tabs');
+ const host=$('categoryPages');
+ if(!nav||!host)return;
+ categoryDefs.forEach(c=>{
+  const tab=document.createElement('button');
+  tab.className='tab';tab.dataset.tab='category_'+c.id;tab.textContent=c.title;
+  nav.appendChild(tab);
+  const page=document.createElement('div');
+  page.id='category_'+c.id;page.className='tabpage hidden';
+  page.innerHTML=`<div class="panel">
+   <h2>${c.title}</h2><p class="muted">${c.desc}</p>
+   <p class="muted">このカテゴリーに関する項目を登録します。項目ごとに開始年齢・終了年齢・年間金額を設定できます。</p>
+   <div class="grid2">
+    <div class="field"><label>項目名</label><input id="catname_${c.id}" placeholder="例：${c.title.replace(/^\\d+\\. /,'')}"></div>
+    <div class="field"><label>区分</label><select id="cattype_${c.id}"><option value="expense">支出</option><option value="income">収入</option></select></div>
+    <div class="field"><label>年間金額（円）</label><input id="catamount_${c.id}" type="number" min="0" placeholder="金額を入力"></div>
+    <div class="field"><label>開始年齢</label><input id="catstart_${c.id}" type="number" value="${Number($('mainAge').value)||32}"></div>
+    <div class="field"><label>終了年齢</label><input id="catend_${c.id}" type="number" value="${Number($('endAge').value)||90}"></div>
+   </div>
+   <button onclick="addCategoryEntry('${c.id}')">このカテゴリーに追加</button>
+  </div>
+  <div class="panel"><h2>登録済み項目</h2><div id="catentries_${c.id}"></div></div>`;
+  host.appendChild(page);
+ });
  renderCategoryEntries();
 }
 window.addCategoryEntry=id=>{
  const c=categoryDefs.find(x=>x.id===id),name=$('catname_'+id).value.trim(),amount=Number($('catamount_'+id).value)||0;
  if(!name||amount<=0){alert('項目名と年間金額を入力してください。');return}
  state.categories.push({category:id,categoryTitle:c.title,name,amount,type:$('cattype_'+id).value,start:Number($('catstart_'+id).value)||32,end:Number($('catend_'+id).value)||90});
- $('catname_'+id).value='';$('catamount_'+id).value='';renderCategoryEntries();calculate();save();
+ $('catname_'+id).value='';$('catamount_'+id).value='';
+ renderCategoryEntries();calculate();save();
 };
 function renderCategoryEntries(){
- const el=$('categoryEntries');if(!el)return;
- el.innerHTML=state.categories.length?state.categories.map((x,i)=>`<div class="item"><div><b>${esc(x.categoryTitle)}</b><div>${esc(x.name)}・${x.start}〜${x.end}歳・${x.type==='income'?'収入':'支出'}</div></div><div>${yen(x.amount)} / 年</div><div></div><button class="danger" onclick="removeCategoryEntry(${i})">削除</button></div>`).join(''):'<div class="empty">まだ登録されていません。</div>';
+ categoryDefs.forEach(c=>{
+  const el=$('catentries_'+c.id);if(!el)return;
+  const entries=state.categories.map((x,i)=>({...x,index:i})).filter(x=>x.category===c.id);
+  el.innerHTML=entries.length?entries.map(x=>`<div class="item"><div><b>${esc(x.name)}</b><div>${x.start}〜${x.end}歳・${x.type==='income'?'収入':'支出'}</div></div><div>${yen(x.amount)} / 年</div><div></div><button class="danger" onclick="removeCategoryEntry(${x.index})">削除</button></div>`).join(''):'<div class="empty">このカテゴリーにはまだ項目がありません。</div>';
+ });
 }
 window.removeCategoryEntry=i=>{state.categories.splice(i,1);renderCategoryEntries();calculate();save()};
-
 function calculate(){
  const p=profile(),startAge=Number(p.mainAge)||32,endAge=Number(p.endAge)||90,partner=Number(p.partnerAge)||35;
  const startAssets=state.assets.reduce((s,x)=>s+x.amount,0);let balance=startAssets,rows=[];
@@ -255,12 +275,13 @@ function drawChart(rows,hasAssets){
  s+=`<text x="${W-R}" y="13" text-anchor="end" font-size="10" fill="#4b83b8">金融資産残高（右軸）</text>`;
  svg.innerHTML=s;
 }
-document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.tabpage').forEach(x=>x.classList.toggle('hidden',x.id!==b.dataset.tab))});
+function activateTab(b){document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.tabpage').forEach(x=>x.classList.toggle('hidden',x.id!==b.dataset.tab));}
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>activateTab(b));
 $('saveBtn').onclick=save;$('recalcBtn').onclick=calculate;
 inputIds.forEach(id=>$(id).addEventListener('change',()=>{calculate();save()}));
 $('exportBtn').onclick=()=>{let data={profile:profile(),...state};let blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='life-plan-backup.json';a.click();URL.revokeObjectURL(a.href)};
 $('importBtn').onclick=()=>$('fileInput').click();
 $('fileInput').onchange=e=>{let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let d=JSON.parse(r.result);applyProfile(d.profile||{});['annual','recurring','once','assets','categories'].forEach(k=>state[k]=d[k]||[]);renderLists();calculate();save();alert('データを読み込みました。')}catch(err){alert('JSONファイルを読み込めませんでした。')}};r.readAsText(f)};
-load();renderLists();renderCategoryCards();calculate();
+load();renderLists();buildCategoryPages();document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>activateTab(b));calculate();
 </script>
 </body></html>
