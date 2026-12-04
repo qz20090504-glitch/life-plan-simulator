@@ -138,13 +138,14 @@ function buildCategoryPages(){
    <h2>${c.title}</h2><p class="muted">${c.desc}</p>
    <p class="muted">このカテゴリーに関する項目を登録します。項目ごとに開始年齢・終了年齢・年間金額を設定できます。</p>
    <div class="grid2">
+    ${c.id==='income' ? `<div class="field"><label>収入を入力する人</label><select id="catowner_income" onchange="setIncomeOwner()"><option value="main">世帯主</option><option value="partner">配偶者</option></select></div>` : ''}
     <div class="field"><label>項目名</label>${c.id==='education'
       ? `<select id="catname_${c.id}"><option value="">選択してください</option>${['幼稚園','小学校','中学校','公立高校','私立高校','国公立大学','文系私立','理系私立'].map(v=>`<option value="${v}">${v}</option>`).join('')}</select>`
       : `<input id="catname_${c.id}" placeholder="例：${c.title.replace(/^\\d+\\. /,'')}">`}</div>
     ${c.id==='income' ? '' : `<div class="field"><label>区分</label><select id="cattype_${c.id}"><option value="expense">支出</option><option value="income">収入</option></select></div>`}
     <div class="field"><label>年間金額（円）</label><input id="catamount_${c.id}" type="number" min="0" placeholder="金額を入力"></div>
-    <div class="field"><label>開始年齢</label><input id="catstart_${c.id}" type="number" value="${Number($('mainAge').value)||32}"></div>
-    <div class="field"><label>終了年齢</label><input id="catend_${c.id}" type="number" value="${Number($('endAge').value)||90}"></div>
+    <div class="field"><label>${c.id==='income'?'開始年齢（選択した人の年齢）':'開始年齢'}</label><input id="catstart_${c.id}" type="number" value="${c.id==='income'?(Number($('mainAge').value)||32):(Number($('mainAge').value)||32)}"></div>
+    <div class="field"><label>${c.id==='income'?'終了年齢（選択した人の年齢）':'終了年齢'}</label><input id="catend_${c.id}" type="number" value="${Number($('endAge').value)||90}"></div>
     ${c.id==='income' ? `<div class="field"><label>給与上昇率（年間％）</label><input id="catgrowth_${c.id}" type="number" step="0.1" value="0" placeholder="例：1.0"><small>開始年齢の年間金額を基準に、毎年複利で反映します</small></div>` :
       c.id==='living' ? `<div class="field"><label>物価上昇率（年間％）</label><input id="catinflation_${c.id}" type="number" step="0.1" value="0" placeholder="例：2.0"><small>開始年齢の年間金額を基準に、毎年複利で反映します</small></div>` : ''}
    </div>
@@ -155,10 +156,17 @@ function buildCategoryPages(){
  });
  renderCategoryEntries();
 }
+window.setIncomeOwner=()=>{
+ const owner=$('catowner_income')?.value||'main';
+ const start=owner==='partner'?(Number($('partnerAge').value)||35):(Number($('mainAge').value)||32);
+ const end=owner==='partner'?start+(Number($('endAge').value)||90)-(Number($('mainAge').value)||32):(Number($('endAge').value)||90);
+ $('catstart_income').value=start;
+ $('catend_income').value=end;
+};
 window.addCategoryEntry=id=>{
  const c=categoryDefs.find(x=>x.id===id),name=$('catname_'+id).value.trim(),amount=Number($('catamount_'+id).value)||0;
  if(!name||amount<=0){alert('項目名と年間金額を入力してください。');return}
- state.categories.push({category:id,categoryTitle:c.title,name,amount,type:(id==='income'?'income':($('cattype_'+id)?.value||'expense')),start:Number($('catstart_'+id).value)||32,end:Number($('catend_'+id).value)||90,salaryGrowth:id==='income'?(Number($('catgrowth_'+id).value)||0):0,inflationRate:id==='living'?(Number($('catinflation_'+id).value)||0):0});
+ state.categories.push({category:id,categoryTitle:c.title,name,amount,type:(id==='income'?'income':($('cattype_'+id)?.value||'expense')),owner:id==='income'?($('catowner_income')?.value||'main'):'main',start:Number($('catstart_'+id).value)||32,end:Number($('catend_'+id).value)||90,salaryGrowth:id==='income'?(Number($('catgrowth_'+id).value)||0):0,inflationRate:id==='living'?(Number($('catinflation_'+id).value)||0):0});
  $('catname_'+id).value='';$('catamount_'+id).value='';
  renderCategoryEntries();calculate();save();
 };
@@ -166,7 +174,7 @@ function renderCategoryEntries(){
  categoryDefs.forEach(c=>{
   const el=$('catentries_'+c.id);if(!el)return;
   const entries=state.categories.map((x,i)=>({...x,index:i})).filter(x=>x.category===c.id);
-  el.innerHTML=entries.length?entries.map(x=>`<div class="item"><div><b>${esc(x.name)}</b><div>${x.start}〜${x.end}歳・${x.type==='income'?'収入':'支出'}${x.category==='income'?'・給与上昇率 '+(x.salaryGrowth||0)+'%/年':x.category==='living'?'・物価上昇率 '+(x.inflationRate||0)+'%/年':''}</div></div><div>${yen(x.amount)} / 年</div><div></div><button class="danger" onclick="removeCategoryEntry(${x.index})">削除</button></div>`).join(''):'<div class="empty">このカテゴリーにはまだ項目がありません。</div>';
+  el.innerHTML=entries.length?entries.map(x=>`<div class="item"><div><b>${esc(x.name)}</b><div>${x.category==='income'?(x.owner==='partner'?'配偶者':'世帯主')+'・':''}${x.start}〜${x.end}歳・${x.type==='income'?'収入':'支出'}${x.category==='income'?'・給与上昇率 '+(x.salaryGrowth||0)+'%/年':x.category==='living'?'・物価上昇率 '+(x.inflationRate||0)+'%/年':''}</div></div><div>${yen(x.amount)} / 年</div><div></div><button class="danger" onclick="removeCategoryEntry(${x.index})">削除</button></div>`).join(''):'<div class="empty">このカテゴリーにはまだ項目がありません。</div>';
  });
 }
 window.removeCategoryEntry=i=>{state.categories.splice(i,1);renderCategoryEntries();calculate();save()};
@@ -183,8 +191,10 @@ function calculate(){
   expense=Object.values(baseExpense).reduce((a,b)=>a+b,0);
   state.recurring.forEach(x=>{if(age>=x.start&&age<=x.end){let v=x.amount*(x.unit==='month'?12:1);if(x.type==='income')income+=v;else expense+=v}});
   state.once.filter(x=>x.age===age).forEach(x=>{if(x.type==='income')income+=x.amount;else expense+=x.amount});
-  state.categories.filter(x=>age>=x.start&&age<=x.end).forEach(x=>{
-   const yearsInCategory=Math.max(0,age-x.start);
+  state.categories.forEach(x=>{
+   const personAge=(x.category==='income'&&x.owner==='partner')?partner+yrs:age;
+   if(personAge<x.start||personAge>x.end)return;
+   const yearsInCategory=Math.max(0,personAge-x.start);
    let v=x.amount;
    if(x.category==='income') v*=Math.pow(1+(Number(x.salaryGrowth)||0)/100,yearsInCategory);
    if(x.category==='living') v*=Math.pow(1+(Number(x.inflationRate)||0)/100,yearsInCategory);
