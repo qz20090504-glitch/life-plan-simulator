@@ -342,18 +342,19 @@ function drawChart(rows,hasAssets){
   const yy=yBal(v);
   s+=`<text x="${W-R+12}" y="${yy+5}" text-anchor="start" font-size="15" fill="#4b83b8">${Math.round(v/10000).toLocaleString('ja-JP')}</text>`;
  }
- s+=`<text x="${W-15}" y="${T+ih/2}" transform="rotate(90 ${W-15} ${T+ih/2})" text-anchor="middle" font-size="16" fill="#4b83b8">年末金融資産（万円）</text>`;
+ s+=`<text x="${W-15}" y="${T+ih/2}" transform="rotate(90 ${W-15} ${T+ih/2})" text-anchor="middle" font-size="16" fill="#4b83b8">資産の推移（万円）</text>`;
  const labelEvery=Math.max(1,Math.ceil(rows.length/Math.max(1,Math.floor(iw/75))));
  rows.forEach((r,i)=>{if(i%labelEvery===0||i===rows.length-1)s+=`<text x="${x(i)}" y="${H-22}" text-anchor="middle" font-size="14" fill="#718078">${r.age}歳</text>`});
  const bw=Math.max(5,Math.min(15,iw/rows.length*.3));
  rows.forEach((r,i)=>{
   const xx=x(i),incomeY=yFlow(r.income),expenseY=yFlow(-r.expense);
-  s+=`<rect x="${xx-bw-2}" y="${incomeY}" width="${bw}" height="${Math.max(1,zeroY-incomeY)}" rx="2" fill="#6eaa83"/>`;
-  s+=`<rect x="${xx+2}" y="${zeroY}" width="${bw}" height="${Math.max(1,expenseY-zeroY)}" rx="2" fill="#e58b7f"/>`;
+  // 同じ年の収入・支出を同じX位置に揃え、ゼロラインを挟んで上下に表示
+  s+=`<rect x="${xx-bw/2}" y="${incomeY}" width="${bw}" height="${Math.max(1,zeroY-incomeY)}" rx="2" fill="#6eaa83"/>`;
+  s+=`<rect x="${xx-bw/2}" y="${zeroY}" width="${bw}" height="${Math.max(1,expenseY-zeroY)}" rx="2" fill="#e58b7f"/>`;
  });
  const points=rows.map((r,i)=>`${x(i)},${yBal(r.balance)}`).join(' ');
  s+=`<polyline points="${points}" fill="none" stroke="#4b83b8" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>`;
- s+=`<text x="${L}" y="20" font-size="14" fill="#65756b">年間収入（＋）・年間支出（−）</text><text x="${W-R}" y="20" text-anchor="end" font-size="14" fill="#4b83b8">金融資産残高（右軸）</text>`;
+ s+=`<text x="${L}" y="20" font-size="14" fill="#65756b">年間収入（＋）・年間支出（−）</text><text x="${W-R}" y="20" text-anchor="end" font-size="14" fill="#4b83b8">資産の推移（右軸）</text>`;
  svg.innerHTML=s;
 }
 function activateTab(b){document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.tabpage').forEach(x=>x.classList.toggle('hidden',x.id!==b.dataset.tab));}
