@@ -23,10 +23,10 @@ label{display:block;font-size:12px;color:var(--muted);margin-bottom:5px}input,se
 .item{display:grid;grid-template-columns:1.3fr .8fr .8fr auto;gap:8px;align-items:end;padding:11px 0;border-bottom:1px solid #edf1ed}.item:last-child{border-bottom:0}
 .item .field{margin:0}.item button{padding:9px 11px}
 table{width:100%;border-collapse:collapse;font-size:12px;white-space:nowrap}th,td{padding:10px 9px;border-bottom:1px solid var(--line);text-align:right}th{background:#f4f7f4;color:var(--muted);font-weight:600}td:first-child,th:first-child{text-align:left}
-.table-wrap{overflow:auto}.chart{width:100%;height:330px;display:block}.legend{display:flex;gap:15px;flex-wrap:wrap;font-size:12px;color:var(--muted)}.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
+.table-wrap{overflow:auto}.chart-scroll{width:100%;overflow-x:auto;overflow-y:hidden;border:1px solid var(--line);border-radius:8px;background:#fff}.chart{width:100%;min-width:1500px;height:480px;display:block}.legend{display:flex;gap:15px;flex-wrap:wrap;font-size:12px;color:var(--muted)}.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
 .notice{background:#f5f8f5;border-left:3px solid var(--green2);padding:11px 13px;border-radius:7px;font-size:12px;line-height:1.7;color:#53645a}
 .hidden{display:none!important}.actions{display:flex;gap:8px;flex-wrap:wrap}.empty{padding:22px;text-align:center;color:var(--muted);font-size:13px}
-@media(max-width:760px){.summary{grid-template-columns:repeat(2,1fr)}.layout{grid-template-columns:1fr}.side{position:static}.side nav{display:flex;overflow:auto;gap:5px}.side button{width:auto;white-space:nowrap}.grid2{grid-template-columns:1fr}.item{grid-template-columns:1fr 1fr}.item .field:first-child{grid-column:1/-1}.chart{height:280px}header{padding:16px}.wrap{margin:12px auto}}
+@media(max-width:760px){.summary{grid-template-columns:repeat(2,1fr)}.layout{grid-template-columns:1fr}.side{position:static}.side nav{display:flex;overflow:auto;gap:5px}.side button{width:auto;white-space:nowrap}.grid2{grid-template-columns:1fr}.item{grid-template-columns:1fr 1fr}.item .field:first-child{grid-column:1/-1}.chart{height:480px;min-width:1500px}header{padding:16px}.wrap{margin:12px auto}}
 </style>
 </head>
 <body>
@@ -53,7 +53,9 @@ table{width:100%;border-collapse:collapse;font-size:12px;white-space:nowrap}th,t
  <div id="dashboard" class="tabpage">
   <div class="panel">
    <div class="section-head"><div><h2>資産推移・キャッシュフロー</h2><div class="muted">年齢ごとの年間収支と、運用を反映した年末資産残高</div></div><button id="recalcBtn">再計算</button></div>
-   <svg id="chart" class="chart" viewBox="0 0 900 330" role="img" aria-label="ライフプラン推移グラフ"></svg>
+   <div class="chart-scroll" aria-label="グラフは左右にスクロールできます">
+    <svg id="chart" class="chart" viewBox="0 0 1800 480" role="img" aria-label="ライフプラン推移グラフ"></svg>
+   </div>
    <div class="legend"><span><i class="dot" style="background:#477d62"></i>年間収入</span><span><i class="dot" style="background:#d96b61"></i>年間支出</span><span><i class="dot" style="background:#4b83b8"></i>年末金融資産</span></div>
    <p class="muted">※入力された条件による概算です。税金・社会保険料・運用商品の価格変動などは、設定した金額や率に基づく簡易計算です。</p>
   </div>
@@ -312,18 +314,42 @@ function calculate(){
 }
 function drawChart(rows,hasAssets){
  const svg=$('chart');if(!rows.length){svg.innerHTML='';return}
- const W=900,H=330,L=65,R=25,T=20,B=45,iw=W-L-R,ih=H-T-B;
- const maxFlow=Math.max(1,...rows.map(r=>Math.max(r.income,r.expense))),maxBal=Math.max(1,...rows.map(r=>Math.max(0,r.balance)));
- const minBal=Math.min(0,...rows.map(r=>r.balance)),range=maxBal-minBal||1;
- const x=i=>L+(rows.length===1?iw/2:i/(rows.length-1)*iw),yFlow=v=>T+ih-v/maxFlow*ih,yBal=v=>T+ih-(v-minBal)/range*ih;
+ const W=Math.max(1500,rows.length*34+150),H=480,L=105,R=45,T=35,B=58,iw=W-L-R,ih=H-T-B;
+ svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+ svg.style.width=W+'px';
+ svg.style.height=H+'px';
+ const maxFlow=Math.max(5000000,Math.ceil(Math.max(0,...rows.map(r=>Math.max(r.income,r.expense)))/5000000)*5000000);
+ const minBal=Math.min(0,...rows.map(r=>r.balance));
+ const maxBal=Math.max(5000000,Math.ceil(Math.max(0,...rows.map(r=>r.balance))/5000000)*5000000);
+ const flowStep=5000000,balStep=5000000;
+ const x=i=>L+(rows.length===1?iw/2:i/(rows.length-1)*iw);
+ const yFlow=v=>T+ih-v/maxFlow*ih;
+ const yBal=v=>T+ih-(v-minBal)/(maxBal-minBal||1)*ih;
  let s='';
- for(let j=0;j<=4;j++){let yy=T+j*ih/4;s+=`<line x1="${L}" y1="${yy}" x2="${W-R}" y2="${yy}" stroke="#e5ebe6"/><text x="${L-9}" y="${yy+4}" text-anchor="end" font-size="10" fill="#829087">${Math.round(maxFlow*(1-j/4)/10000)/100}百万円</text>`}
- let step=Math.max(1,Math.floor(rows.length/8));rows.forEach((r,i)=>{if(i%step===0||i===rows.length-1)s+=`<text x="${x(i)}" y="${H-15}" text-anchor="middle" font-size="10" fill="#718078">${r.age}歳</text>`});
- const bw=Math.max(2,Math.min(8,iw/rows.length*.27));
- rows.forEach((r,i)=>{let xx=x(i);s+=`<rect x="${xx-bw-1}" y="${yFlow(r.income)}" width="${bw}" height="${Math.max(1,T+ih-yFlow(r.income))}" rx="1" fill="#6eaa83"/><rect x="${xx+1}" y="${yFlow(r.expense)}" width="${bw}" height="${Math.max(1,T+ih-yFlow(r.expense))}" rx="1" fill="#e58b7f"/>`});
- let points=rows.map((r,i)=>`${x(i)},${yBal(r.balance)}`).join(' ');
- s+=`<polyline points="${points}" fill="none" stroke="#4b83b8" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>`;
- s+=`<text x="${W-R}" y="13" text-anchor="end" font-size="10" fill="#4b83b8">金融資産残高（右軸）</text>`;
+ // Left axis: annual cash flow in 万円, 500万円 increments.
+ for(let v=0;v<=maxFlow;v+=flowStep){
+  const yy=yFlow(v);
+  s+=`<line x1="${L}" y1="${yy}" x2="${W-R}" y2="${yy}" stroke="#e5ebe6" stroke-width="1"/>`;
+  s+=`<text x="${L-12}" y="${yy+5}" text-anchor="end" font-size="15" fill="#65756b">${Math.round(v/10000).toLocaleString('ja-JP')}</text>`;
+ }
+ s+=`<text x="18" y="${T+ih/2}" transform="rotate(-90 18 ${T+ih/2})" text-anchor="middle" font-size="16" fill="#53645a">年間収支（万円）</text>`;
+ // Right axis: financial assets in 万円, 500万円 increments.
+ for(let v=Math.ceil(minBal/balStep)*balStep;v<=maxBal;v+=balStep){
+  const yy=yBal(v);
+  s+=`<text x="${W-R+12}" y="${yy+5}" text-anchor="start" font-size="15" fill="#4b83b8">${Math.round(v/10000).toLocaleString('ja-JP')}</text>`;
+ }
+ s+=`<text x="${W-15}" y="${T+ih/2}" transform="rotate(90 ${W-15} ${T+ih/2})" text-anchor="middle" font-size="16" fill="#4b83b8">年末金融資産（万円）</text>`;
+ const labelEvery=Math.max(1,Math.ceil(rows.length/Math.max(1,Math.floor(iw/75))));
+ rows.forEach((r,i)=>{if(i%labelEvery===0||i===rows.length-1)s+=`<text x="${x(i)}" y="${H-22}" text-anchor="middle" font-size="14" fill="#718078">${r.age}歳</text>`});
+ const bw=Math.max(5,Math.min(15,iw/rows.length*.3));
+ rows.forEach((r,i)=>{
+  const xx=x(i),incomeY=yFlow(Math.max(0,r.income)),expenseY=yFlow(Math.max(0,r.expense)),base=yFlow(0);
+  s+=`<rect x="${xx-bw-2}" y="${incomeY}" width="${bw}" height="${Math.max(1,base-incomeY)}" rx="2" fill="#6eaa83"/>`;
+  s+=`<rect x="${xx+2}" y="${expenseY}" width="${bw}" height="${Math.max(1,base-expenseY)}" rx="2" fill="#e58b7f"/>`;
+ });
+ const points=rows.map((r,i)=>`${x(i)},${yBal(r.balance)}`).join(' ');
+ s+=`<polyline points="${points}" fill="none" stroke="#4b83b8" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>`;
+ s+=`<text x="${L}" y="20" font-size="14" fill="#65756b">年間収入・支出（左軸）</text><text x="${W-R}" y="20" text-anchor="end" font-size="14" fill="#4b83b8">金融資産残高（右軸）</text>`;
  svg.innerHTML=s;
 }
 function activateTab(b){document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.tabpage').forEach(x=>x.classList.toggle('hidden',x.id!==b.dataset.tab));}
