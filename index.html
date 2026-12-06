@@ -189,10 +189,10 @@ function buildCategoryPages(){
    ${c.id==='living'?`<div class="field"><label>物価上昇率（年間％）</label><input id="catinflation_${c.id}" type="number" step="0.1" value="0"></div>`:''}`;
   }
   page.innerHTML=`<div class="panel"><h2>${c.title}</h2><p class="muted">${c.desc}</p><div class="grid2">${fields}</div>${['investment'].includes(c.id)?'':`<button onclick="addCategoryEntry('${c.id}')">このカテゴリーに追加</button>`}</div>
-  <div class="panel"><h2>登録済み項目</h2><div id="catentries_${c.id}"></div></div>`;
+  <div class="panel"><h2>登録済み項目</h2><div id="catentries_${c.id}">${c.id==='investment'?'<div id="investmentRegistered"></div>':''}</div></div>`;
   host.appendChild(page);
  });
- renderCategoryEntries();
+ renderCategoryEntries();renderInvestmentRegistered();
  if($('invWithdrawMode'))$('invWithdrawMode').value=state.investment.withdrawMode||'none';
  toggleWithdrawFields();
 }
@@ -203,9 +203,36 @@ window.toggleWithdrawFields=()=>{
  if($('invLumpField'))$('invLumpField').style.display=mode==='mixed'?'':'none';
  if($('invYearsField'))$('invYearsField').style.display=(mode==='installment'||mode==='mixed')?'':'none';
 };
+function renderInvestmentRegistered(){
+ const el=$('investmentRegistered');if(!el)return;
+ const v=state.investment||{};
+ const configured=!!v.configured;
+ if(!configured){
+  el.innerHTML='<div class="empty">資産運用の設定はまだ登録されていません。</div>';
+  return;
+ }
+ const modeLabels={none:'取り崩さない',lump:'一括で全額取り崩す',installment:'毎年分割して取り崩す',mixed:'一部一括＋残り分割'};
+ el.innerHTML=`<div class="item">
+  <div><b>資産運用設定</b><div>想定利回り ${Number(v.returnRate)||0}%／${modeLabels[v.withdrawMode]||'取り崩しなし'}</div>
+  <div class="muted">現在の運用資産：${yen(v.initialBalance||0)}・年間積立：${yen(v.annualContribution||0)}</div>
+  ${v.withdrawMode&&v.withdrawMode!=='none'?`<div class="muted">取り崩し開始：${v.withdrawAge}歳・期間：${v.withdrawYears}年${v.withdrawMode==='mixed'?'・一括額：'+yen(v.lumpAmount||0):''}</div>`:''}</div>
+  <div></div><div></div><button class="danger" onclick="removeInvestmentSettings()">削除</button>
+ </div>`;
+}
+window.removeInvestmentSettings=()=>{
+ if(!confirm('資産運用の登録済み設定を削除しますか？'))return;
+ state.investment={initialBalance:0,returnRate:3,annualContribution:0,withdrawMode:'none',withdrawAge:65,withdrawYears:20,lumpAmount:0,configured:false};
+ const ids=['invInitialBalance','invContribution','invLumpAmount'];
+ ids.forEach(id=>{if($(id))$(id).value=0});
+ if($('invReturn'))$('invReturn').value=3;
+ if($('invWithdrawMode'))$('invWithdrawMode').value='none';
+ if($('invWithdrawAge'))$('invWithdrawAge').value=65;
+ if($('invWithdrawYears'))$('invWithdrawYears').value=20;
+ toggleWithdrawFields();renderInvestmentRegistered();calculate();save();
+};
 window.saveInvestmentSettings=()=>{
- state.investment={initialBalance:manToYen('invInitialBalance'),returnRate:Number($('invReturn').value)||0,annualContribution:manToYen('invContribution'),withdrawMode:$('invWithdrawMode').value,withdrawAge:Number($('invWithdrawAge').value)||65,withdrawYears:Math.max(1,Number($('invWithdrawYears').value)||1),lumpAmount:manToYen('invLumpAmount')};
- calculate();save();alert('資産運用設定を保存しました。');
+ state.investment={initialBalance:manToYen('invInitialBalance'),returnRate:Number($('invReturn').value)||0,annualContribution:manToYen('invContribution'),withdrawMode:$('invWithdrawMode').value,withdrawAge:Number($('invWithdrawAge').value)||65,withdrawYears:Math.max(1,Number($('invWithdrawYears').value)||1),lumpAmount:manToYen('invLumpAmount'),configured:true};
+ renderInvestmentRegistered();calculate();save();alert('資産運用設定を保存しました。');
 };
 window.setIncomeOwner=()=>{
  const owner=$('catowner_income')?.value||'main';
