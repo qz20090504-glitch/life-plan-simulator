@@ -281,10 +281,11 @@ function calculate(){
   if(partnerAge===Number(p.partnerRetireAge))income+=Number(p.partnerRetirePay)||0;
   if(age>=Number(p.dcStartAge)&&Number(p.dcPayout)>0&&age===Number(p.dcStartAge))income+=Number(p.dcPayout);
   const inv=state.investment||{},withdrawMode=inv.withdrawMode||'none',withdrawAge=Number(inv.withdrawAge)||65,withdrawYears=Math.max(1,Number(inv.withdrawYears)||1),rate=(age<withdrawAge||withdrawMode==='none'?(Number(inv.returnRate??p.returnRate)||0):0)/100;
+  const openingBalance=balance;
   const contribution=Number(inv.annualContribution)||0;
-  let investment=balance*rate;
+  const investment=openingBalance*rate;
   let withdrawal=0;
-  const available=Math.max(0,balance+investment+contribution);
+  const available=Math.max(0,openingBalance+investment+contribution);
   if(withdrawMode==='lump'&&age===withdrawAge) withdrawal=available;
   if(withdrawMode==='installment'&&age>=withdrawAge&&age<withdrawAge+withdrawYears){
    const remaining=withdrawAge+withdrawYears-age;
@@ -297,10 +298,20 @@ function calculate(){
     withdrawal=available/remaining;
    }
   }
-  income+=withdrawal;
-  let net=income-expense;
-  balance=Math.max(-1e15,balance+investment+contribution+net-withdrawal);
-  rows.push({age,partnerAge,year:(Number((p.startMonth||'2027-01').slice(0,4))+yrs),income,expense,net,balance,investment,contribution,withdrawal});
+
+  // 通常の年間収支と資産取り崩しを分離する。
+  // 取り崩し額は収入欄には表示するが、総資産残高には二重計上しない。
+  const ordinaryIncome=income;
+  const ordinaryNet=ordinaryIncome-expense;
+  const displayedIncome=ordinaryIncome+withdrawal;
+  const closingBalance=openingBalance+investment+contribution+ordinaryNet;
+  balance=Math.max(-1e15,closingBalance);
+  const net=displayedIncome-expense;
+  rows.push({
+   age,partnerAge,year:(Number((p.startMonth||'2027-01').slice(0,4))+yrs),
+   income:displayedIncome,expense,net,balance,investment,contribution,withdrawal,
+   openingBalance,ordinaryIncome,ordinaryNet,closingBalance:balance
+  });
  }
  state.results=rows;
  $('mStart').textContent=startAssets?yen(startAssets):'未入力';
@@ -319,7 +330,7 @@ function drawChart(rows,hasAssets){
  svg.style.width=W+'px';svg.style.height=H+'px';
  const incomes=rows.map(r=>Number(r.income)||0);
  const expenses=rows.map(r=>Math.max(0,Number(r.expense)||0));
- const balances=rows.map(r=>Number(r.balance)||0);
+ const balances=rows.map(r=>Number(r.closingBalance??r.balance)||0);
 
  // 左軸は年間収支だけで算出し、従来の500万円刻みに戻す。
  const unit=5000000;
@@ -359,11 +370,16 @@ function drawChart(rows,hasAssets){
   s+=`<rect x="${xx-bw/2}" y="${incomeY}" width="${bw}" height="${Math.max(1,zeroY-incomeY)}" rx="2" fill="#6eaa83"/>`;
   s+=`<rect x="${xx-bw/2}" y="${zeroY}" width="${bw}" height="${Math.max(1,expenseY-zeroY)}" rx="2" fill="#e58b7f"/>`;
  });
- s+=`<polyline points="${rows.map((r,i)=>`${x(i)},${yAsset(Number(r.balance)||0)}`).join(' ')}" fill="none" stroke="#4b83b8" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>`;
+ s+=`<polyline points="${rows.map((r,i)=>`${x(i)},${yAsset(Number(r.closingBalance??r.balance)||0)}`).join(' ')}" fill="none" stroke="#4b83b8" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>`;
  rows.forEach((r,i)=>{
   if(i===0||i===rows.length-1||i%Math.max(1,Math.ceil(rows.length/12))===0){
-   const val=Number(r.balance)||0,yy=yAsset(val);
-   s+=`<circle cx="${x(i)}" cy="${yy}" r="4" fill="#4b83b8"><title>${r.age}歳 年末金融資産：${Math.round(val/10000).toLocaleString('ja-JP')}万円</title></circle>`;
+   const val=Number(r.closingBalance??r.balance)||0,yy=yAsset(val);
+   s+=`<circle cx="${x(i)}" cy="${yy}" r="4" fill="#4b83b8"><title>${r.age}歳
+年初資産：${Math.round((Number(r.openingBalance)||0)/10000).toLocaleString('ja-JP')}万円
+年間収支：${Math.round((Number(r.ordinaryNet)||0)/10000).toLocaleString('ja-JP')}万円
+運用益：${Math.round((Number(r.investment)||0)/10000).toLocaleString('ja-JP')}万円
+積立額：${Math.round((Number(r.contribution)||0)/10000).toLocaleString('ja-JP')}万円
+年末資産：${Math.round(val/10000).toLocaleString('ja-JP')}万円</title></circle>`;
    if(i===0)s+=`<text x="${x(i)+10}" y="${yy-12}" font-size="14" fill="#2c6396" font-weight="bold">${Math.round(val/10000).toLocaleString('ja-JP')}万円</text>`;
   }
  });
