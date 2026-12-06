@@ -456,7 +456,7 @@ function drawChart(rows,hasAssets){
  const maxBalance=Math.max(0,...balances),minBalance=Math.min(0,...balances);
  const positiveFraction=plus/(plus+minus),negativeFraction=minus/(plus+minus);
  // 右軸は1,000万円刻みで固定。残高の最大・最小に合わせて表示範囲だけ拡張する。
- const assetTick=10000000;
+ const assetTick=20000000;
  const scale=Math.max(
   assetTick,
   Math.ceil(maxBalance/(positiveFraction*assetTick))*assetTick,
