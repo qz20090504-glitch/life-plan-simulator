@@ -455,8 +455,14 @@ function drawChart(rows,hasAssets){
  // 青線は独立した右軸を使用。両軸の0位置を必ず一致させる。
  const maxBalance=Math.max(0,...balances),minBalance=Math.min(0,...balances);
  const positiveFraction=plus/(plus+minus),negativeFraction=minus/(plus+minus);
- // 右軸は1,000万円刻みで固定。残高の最大・最小に合わせて表示範囲だけ拡張する。
- const assetTick=20000000;
+ // 右軸の目盛り幅は資産残高に応じて自動調整する。
+ // 1億円未満は2,000万円刻み、1億円以上は1億円刻み。
+ // 10億円以上ではさらに大きな単位へ段階的に拡張する。
+ const assetMagnitude=Math.max(Math.abs(maxBalance),Math.abs(minBalance));
+ const assetTick=assetMagnitude<100000000?20000000:
+                 assetMagnitude<1000000000?100000000:
+                 assetMagnitude<5000000000?500000000:
+                 1000000000;
  const scale=Math.max(
   assetTick,
   Math.ceil(maxBalance/(positiveFraction*assetTick))*assetTick,
