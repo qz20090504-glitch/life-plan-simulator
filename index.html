@@ -457,7 +457,8 @@ function drawChart(rows,hasAssets){
  const yFlow=v=>T+ih*(plus-v)/(plus+minus);
  const zeroY=yFlow(0);
 
- // 青線は独立した右軸を使用。両軸の0位置を必ず一致させる。
+ // 青線は年間収支とは完全に独立した右軸で表示する。
+ // 資産残高の範囲をグラフ領域いっぱいに割り当て、棒グラフの高さに影響させない。
  const maxBalance=Math.max(0,...balances),minBalance=Math.min(0,...balances);
  const positiveFraction=plus/(plus+minus),negativeFraction=minus/(plus+minus);
  // 右軸の目盛り幅は資産残高に応じて自動調整する。
@@ -468,12 +469,10 @@ function drawChart(rows,hasAssets){
                  assetMagnitude<1000000000?100000000:
                  assetMagnitude<5000000000?500000000:
                  1000000000;
- const scale=Math.max(
-  assetTick,
-  Math.ceil(maxBalance/(positiveFraction*assetTick))*assetTick,
-  Math.ceil((-minBalance)/(negativeFraction*assetTick))*assetTick
- );
- const yAsset=v=>zeroY-(v/scale)*ih;
+ let assetMinTick=Math.floor(minBalance/assetTick)*assetTick;
+ let assetMaxTick=Math.ceil(maxBalance/assetTick)*assetTick;
+ if(assetMaxTick<=assetMinTick)assetMaxTick=assetMinTick+assetTick;
+ const yAsset=v=>T+((assetMaxTick-v)/(assetMaxTick-assetMinTick))*ih;
  let s='';
  for(let v=-minus;v<=plus;v+=unit){
   const yy=yFlow(v);
@@ -481,8 +480,6 @@ function drawChart(rows,hasAssets){
   s+=`<text x="${L-12}" y="${yy+5}" text-anchor="end" font-size="15" fill="#65756b">${Math.round(v/10000).toLocaleString('ja-JP')}</text>`;
  }
  s+=`<text x="18" y="${T+ih/2}" transform="rotate(-90 18 ${T+ih/2})" text-anchor="middle" font-size="16" fill="#53645a">年間収支（万円）</text>`;
- const assetMinTick=Math.floor(minBalance/assetTick)*assetTick;
- const assetMaxTick=Math.ceil(maxBalance/assetTick)*assetTick;
  for(let v=assetMinTick;v<=assetMaxTick;v+=assetTick){
   const yy=yAsset(v);
   if(yy<T-1||yy>T+ih+1)continue;
