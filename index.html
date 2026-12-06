@@ -154,7 +154,7 @@ function buildCategoryPages(){
   }else if(c.id==='education'){
    fields=`<div class="field"><label>対象の子ども</label><select id="catchild_education"><option value="child1">第1子</option><option value="child2">第2子</option></select></div>
    <div class="field"><label>教育段階・大学の種類</label><select id="catname_education" onchange="updateEducationForm()">${['幼稚園','小学校','中学校','公立高校','私立高校','国公立大学','文系私立','理系私立'].map(v=>`<option value="${v}">${v}</option>`).join('')}</select></div>
-   <div id="educationAnnualField" class="field"><label>年間教育費（万円）</label><input id="catamount_education" type="number" min="0" step="0.1" placeholder="例：50"></div>
+   <div id="educationAnnualField" class="field"><label id="educationAmountLabel">3年間の合計教育費（万円）</label><input id="catamount_education" type="number" min="0" step="0.1" placeholder="例：150"><p id="educationAmountHint" class="muted">入力した合計額を3年間で割り、1年あたりの平均額を毎年の支出として計算します。</p></div>
    <div id="educationUniversityFields" class="hidden">
     <h3>大学の学年別教育費</h3>
     <p class="muted">入学金など初年度のみの費用は1年目に含めてください。</p>
@@ -163,7 +163,7 @@ function buildCategoryPages(){
     <p class="muted">家賃・食費・光熱費・交通費など。自宅通学の場合は0円のままで構いません。</p>
     <div class="grid2">${[1,2,3,4].map(n=>`<div class="field"><label>${n}年目・年間諸経費（万円）</label><input id="awayYear${n}" type="number" min="0" step="0.1" placeholder="例：110"></div>`).join('')}</div>
    </div>
-   <p class="muted">教育段階に応じて年齢を自動判定します。大学は1〜4年目ごとに入力し、自宅外通学費も別に設定できます。</p>`;
+   <p class="muted">幼稚園・小学校・中学校・高校は期間全体の合計額を入力し、年数で割った平均額を毎年の支出として計算します。大学は1〜4年目ごとに入力し、自宅外通学費も別に設定できます。</p>`;
   }else if(c.id==='regular'){
    fields=`<div class="field"><label>対象者</label><select id="catowner_regular"><option value="main">世帯主</option><option value="partner">配偶者</option><option value="child1">第1子</option><option value="child2">第2子</option></select></div>
    <div class="field"><label>項目名</label><input id="catname_regular" placeholder="例：習い事・保険料・副収入"></div>
@@ -255,8 +255,15 @@ window.setPensionOwner=()=>{
 window.updateEducationForm=()=>{
  const name=$('catname_education')?.value||'';
  const isUniversity=['国公立大学','文系私立','理系私立'].includes(name);
+ const years={'幼稚園':3,'小学校':6,'中学校':3,'公立高校':3,'私立高校':3};
+ const period=years[name]||0;
  $('educationAnnualField')?.classList.toggle('hidden',isUniversity);
  $('educationUniversityFields')?.classList.toggle('hidden',!isUniversity);
+ if(period){
+  $('educationAmountLabel').textContent=`${period}年間の合計教育費（万円）`;
+  $('educationAmountHint').textContent=`入力した合計額を${period}年間で割り、1年あたりの平均額を毎年の支出として計算します。`;
+  $('catamount_education').placeholder=`例：${period*50}`;
+ }
 };
 const manToYen=id=>(Number($(id)?.value)||0)*10000;
 window.addCategoryEntry=id=>{
@@ -279,9 +286,11 @@ window.addCategoryEntry=id=>{
    if(tuition.every(v=>v===0)&&away.every(v=>v===0)){alert('大学の学年別教育費または自宅外通学費を1つ以上入力してください。');return}
    entry={...entry,name,amount:0,type:'expense',owner:$('catchild_education').value,yearlyAmounts:tuition,awayAmounts:away};
   }else{
-   const amount=manToYen('catamount_education');
-   if(amount<=0){alert('年間教育費を入力してください。');return}
-   entry={...entry,name,amount,type:'expense',owner:$('catchild_education').value};
+   const totalAmount=manToYen('catamount_education');
+   if(totalAmount<=0){alert('合計教育費を入力してください。');return}
+   const periodYears={'幼稚園':3,'小学校':6,'中学校':3,'公立高校':3,'私立高校':3}[name]||1;
+   const amount=totalAmount/periodYears;
+   entry={...entry,name,amount,totalAmount,periodYears,type:'expense',owner:$('catchild_education').value};
   }
  }else if(id==='regular'){
   const name=$('catname_regular').value.trim(),amount=manToYen('catamount_regular');
@@ -304,7 +313,7 @@ function renderCategoryEntries(){
   if(c.id==='investment')return;
   const el=$('catentries_'+c.id);if(!el)return;
   const entries=state.categories.map((x,i)=>({...x,index:i})).filter(x=>x.category===c.id);
-  el.innerHTML=entries.length?entries.map(x=>`<div class="item"><div><b>${esc(x.name)}</b><div>${['income','pension','regular','oneoff'].includes(x.category)?({main:'世帯主',partner:'配偶者',child1:'第1子',child2:'第2子'}[x.owner]||'')+'・':''}${x.category==='education'?x.owner==='child2'?'第2子':'第1子':x.category==='oneoff'?x.personAge+'歳時':x.category==='pension'?x.start+'歳から':x.start+'〜'+x.end+'歳'}・${x.type==='income'?'収入':'支出'}${x.category==='income'?'・給与上昇率 '+(x.salaryGrowth||0)+'%/年':x.category==='living'?'・物価上昇率 '+(x.inflationRate||0)+'%/年':''}</div></div><div>${x.category==='education'&&Array.isArray(x.yearlyAmounts)?`教育費：${x.yearlyAmounts.map((v,i)=>`${i+1}年 ${yen(v)}`).join(' / ')}<br>自宅外：${(x.awayAmounts||[]).map((v,i)=>`${i+1}年 ${yen(v)}`).join(' / ')}`:`${yen(x.amount)} / 年`}</div><div></div><button class="danger" onclick="removeCategoryEntry(${x.index})">削除</button></div>`).join(''):'<div class="empty">このカテゴリーにはまだ項目がありません。</div>';
+  el.innerHTML=entries.length?entries.map(x=>`<div class="item"><div><b>${esc(x.name)}</b><div>${['income','pension','regular','oneoff'].includes(x.category)?({main:'世帯主',partner:'配偶者',child1:'第1子',child2:'第2子'}[x.owner]||'')+'・':''}${x.category==='education'?x.owner==='child2'?'第2子':'第1子':x.category==='oneoff'?x.personAge+'歳時':x.category==='pension'?x.start+'歳から':x.start+'〜'+x.end+'歳'}・${x.type==='income'?'収入':'支出'}${x.category==='income'?'・給与上昇率 '+(x.salaryGrowth||0)+'%/年':x.category==='living'?'・物価上昇率 '+(x.inflationRate||0)+'%/年':''}</div></div><div>${x.category==='education'&&Array.isArray(x.yearlyAmounts)?`教育費：${x.yearlyAmounts.map((v,i)=>`${i+1}年 ${yen(v)}`).join(' / ')}<br>自宅外：${(x.awayAmounts||[]).map((v,i)=>`${i+1}年 ${yen(v)}`).join(' / ')}`:x.category==='education'&&x.totalAmount?`合計 ${yen(x.totalAmount)}（${x.periodYears}年間）<br>年平均 ${yen(x.amount)} / 年`:`${yen(x.amount)} / 年`}</div><div></div><button class="danger" onclick="removeCategoryEntry(${x.index})">削除</button></div>`).join(''):'<div class="empty">このカテゴリーにはまだ項目がありません。</div>';
  });
 }
 window.removeCategoryEntry=i=>{state.categories.splice(i,1);renderCategoryEntries();calculate();save()};
