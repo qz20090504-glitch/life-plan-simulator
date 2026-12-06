@@ -444,8 +444,13 @@ function drawChart(rows,hasAssets){
  const expenses=rows.map(r=>Math.max(0,Number(r.expense)||0));
  const balances=rows.map(r=>Number(r.closingBalance??r.balance)||0);
 
- // 左軸は年間収支だけで算出し、従来の500万円刻みに戻す。
- const unit=5000000;
+ // 左軸の刻み幅は年間収支の最大値に応じて自動調整する。
+ // 目盛りが概ね4〜6本になるよう、1・2・5系列の見やすい単位を選択。
+ const flowMagnitude=Math.max(Math.max(...incomes,0),Math.max(...expenses,0));
+ const rawFlowTick=Math.max(1,flowMagnitude/5);
+ const flowPower=Math.pow(10,Math.floor(Math.log10(rawFlowTick)));
+ const flowFraction=rawFlowTick/flowPower;
+ const unit=(flowFraction<=1?1:flowFraction<=2?2:flowFraction<=5?5:10)*flowPower;
  const plus=Math.max(unit,Math.ceil(Math.max(...incomes,0)/unit)*unit);
  const minus=Math.max(unit,Math.ceil(Math.max(...expenses,0)/unit)*unit);
  const x=i=>L+(rows.length===1?iw/2:i/(rows.length-1)*iw);
