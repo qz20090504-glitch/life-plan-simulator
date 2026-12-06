@@ -444,21 +444,17 @@ function drawChart(rows,hasAssets){
  const expenses=rows.map(r=>Math.max(0,Number(r.expense)||0));
  const balances=rows.map(r=>Number(r.closingBalance??r.balance)||0);
 
- // 左軸の刻み幅は年間収支の最大値に応じて自動調整する。
- // 目盛りが概ね4〜6本になるよう、1・2・5系列の見やすい単位を選択。
+ // 左軸の刻み幅は年間収支の規模に応じて500万円または1,000万円に自動調整。
  const flowMagnitude=Math.max(Math.max(...incomes,0),Math.max(...expenses,0));
- const rawFlowTick=Math.max(1,flowMagnitude/5);
- const flowPower=Math.pow(10,Math.floor(Math.log10(rawFlowTick)));
- const flowFraction=rawFlowTick/flowPower;
- const unit=(flowFraction<=1?1:flowFraction<=2?2:flowFraction<=5?5:10)*flowPower;
+ const unit=flowMagnitude>30000000?10000000:5000000;
  const plus=Math.max(unit,Math.ceil(Math.max(...incomes,0)/unit)*unit);
  const minus=Math.max(unit,Math.ceil(Math.max(...expenses,0)/unit)*unit);
  const x=i=>L+(rows.length===1?iw/2:i/(rows.length-1)*iw);
  const yFlow=v=>T+ih*(plus-v)/(plus+minus);
  const zeroY=yFlow(0);
 
- // 青線は年間収支とは完全に独立した右軸で表示する。
- // 資産残高の範囲をグラフ領域いっぱいに割り当て、棒グラフの高さに影響させない。
+ // 左右の軸は独立した目盛りを持ちながら、0の水平位置を揃える。
+ // 年間収支の棒グラフは左軸の範囲、資産残高の折れ線は右軸の範囲で描画する。
  const maxBalance=Math.max(0,...balances),minBalance=Math.min(0,...balances);
  const positiveFraction=plus/(plus+minus),negativeFraction=minus/(plus+minus);
  // 右軸の目盛り幅は資産残高に応じて自動調整する。
@@ -469,10 +465,14 @@ function drawChart(rows,hasAssets){
                  assetMagnitude<1000000000?100000000:
                  assetMagnitude<5000000000?500000000:
                  1000000000;
- let assetMinTick=Math.floor(minBalance/assetTick)*assetTick;
- let assetMaxTick=Math.ceil(maxBalance/assetTick)*assetTick;
- if(assetMaxTick<=assetMinTick)assetMaxTick=assetMinTick+assetTick;
- const yAsset=v=>T+((assetMaxTick-v)/(assetMaxTick-assetMinTick))*ih;
+ const assetScale=Math.max(
+  assetTick,
+  Math.ceil(maxBalance/(positiveFraction*assetTick))*assetTick,
+  Math.ceil((-minBalance)/(negativeFraction*assetTick))*assetTick
+ );
+ const yAsset=v=>zeroY-(v/assetScale)*ih;
+ const assetMinTick=Math.floor(minBalance/assetTick)*assetTick;
+ const assetMaxTick=Math.ceil(maxBalance/assetTick)*assetTick;
  let s='';
  for(let v=-minus;v<=plus;v+=unit){
   const yy=yFlow(v);
