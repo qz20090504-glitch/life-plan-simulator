@@ -31,13 +31,13 @@ table{width:100%;border-collapse:collapse;font-size:12px;white-space:nowrap}th,t
 </head>
 <body>
 <header>
- <div><h1>Life Plan Simulator</h1><p>家族の未来と、90歳までのお金の流れを見える化</p></div>
+ <div><h1>Life Plan Simulator</h1><p>家族の未来と、100歳までのお金の流れを見える化</p></div>
  <div class="actions"><button class="secondary" id="exportBtn">JSONバックアップ</button><button class="secondary" id="importBtn">読込</button><button class="danger" id="resetBtn">データリセット</button><button id="saveBtn">保存する</button><input type="file" id="fileInput" accept=".json,application/json" class="hidden"></div>
 </header>
 <div class="wrap">
  <div class="summary">
   <div class="metric"><span>シミュレーション開始資産</span><strong id="mStart">未入力</strong><small>2027年1月時点</small></div>
-  <div class="metric"><span>90歳時点の予想資産</span><strong id="mEnd">未入力</strong><small>設定条件に基づく試算</small></div>
+  <div class="metric"><span>100歳時点の予想資産</span><strong id="mEnd">未入力</strong><small>設定条件に基づく試算</small></div>
   <div class="metric"><span>資産ピーク年齢</span><strong id="mPeak">--</strong><small id="mPeakVal">資産入力後に表示</small></div>
   <div class="metric"><span>資産枯渇予想</span><strong id="mDeplete">--</strong><small>資産残高が0円以下になる年齢</small></div>
  </div>
@@ -67,7 +67,7 @@ table{width:100%;border-collapse:collapse;font-size:12px;white-space:nowrap}th,t
    <div class="field"><label>シミュレーション開始年月</label><input id="startMonth" type="month" value="2027-01"></div>
    <div class="field"><label>あなたの現在年齢</label><input id="mainAge" type="number" min="18" max="90" value="32"></div>
    <div class="field"><label>配偶者の現在年齢</label><input id="partnerAge" type="number" min="18" max="100" value="35"></div>
-   <div class="field"><label>シミュレーション終了年齢（あなた）</label><input id="endAge" type="number" min="50" max="110" value="90"></div>
+   <div class="field"><label>シミュレーション終了年齢（あなた）</label><input id="endAge" type="number" min="50" max="110" value="100"></div>
    <div class="field"><label>第1子の現在年齢</label><input id="child1" type="number" min="0" max="30" value="4"></div>
    <div class="field"><label>第2子の現在年齢</label><input id="child2" type="number" min="0" max="30" value="1"></div>
   </div><div class="notice">初期設定は2027年1月、あなた32歳・配偶者35歳・お子さん4歳と1歳です。終了年齢はあなたを基準にしています。配偶者の年齢も毎年連動して進みます。</div></div>
@@ -78,7 +78,7 @@ table{width:100%;border-collapse:collapse;font-size:12px;white-space:nowrap}th,t
 const $=id=>document.getElementById(id);
 const yen=n=>Number.isFinite(n)?Math.round(n).toLocaleString('ja-JP')+'円':'--';
 const num=id=>Number($(id).value)||0;
-const state={annual:[],recurring:[],once:[],assets:[],categories:[],investment:{initialBalance:0,returnRate:3,annualContribution:0,withdrawMode:'none',withdrawAge:65,withdrawYears:20,lumpAmount:0},results:[]};
+const state={annual:[],recurring:[],once:[],assets:[],categories:[],investment:{initialBalance:0,returnRate:3,annualContribution:0,withdrawMode:'none',withdrawAge:65,withdrawYears:20,lumpAmount:0,withdrawalPlans:[],cashReserve:0},results:[]};
 const inputIds=['startMonth','mainAge','partnerAge','endAge','child1','child2','returnRate','investStart','investEnd','returnTiming','retireAge','partnerRetireAge','retirePay','partnerRetirePay','pensionAge','pensionAmount','partnerPensionAge','partnerPensionAmount','dcBalance','dcContribution','dcStartAge','dcPayout'];
 function profile(){let p={};inputIds.forEach(id=>{const el=$(id);if(el)p[id]=el.value});return p}
 function applyProfile(p){inputIds.forEach(id=>{const el=$(id);if(el&&p[id]!==undefined)el.value=p[id]})}
@@ -95,7 +95,7 @@ function save(){
   return false;
  }
 }
-function load(){try{let d=JSON.parse(localStorage.getItem('lifePlanSimulatorV1'));if(d){applyProfile(d.profile||{});['annual','recurring','once','assets','categories'].forEach(k=>state[k]=d[k]||[]);state.investment=d.investment||state.investment;if(state.investment){const iv=state.investment;iv.configured=!!iv.configured||Number(iv.initialBalance)>0||Number(iv.annualContribution)>0||Number(iv.lumpAmount)>0||Number(iv.returnRate)!==3||(iv.withdrawMode&&iv.withdrawMode!=='none');if(iv.autoEducationWithdraw===undefined)iv.autoEducationWithdraw=true}state.categories.forEach(x=>{if(x.category==='income'){x.type='income';x.categoryTitle='01. 収入（世帯主・配偶者）'}})}}catch(e){}}
+function load(){try{let d=JSON.parse(localStorage.getItem('lifePlanSimulatorV1'));if(d){applyProfile(d.profile||{});['annual','recurring','once','assets','categories'].forEach(k=>state[k]=d[k]||[]);state.investment=d.investment||state.investment;if(state.investment){const iv=state.investment;iv.configured=!!iv.configured||Number(iv.initialBalance)>0||Number(iv.annualContribution)>0||Number(iv.lumpAmount)>0||Number(iv.returnRate)!==3||(iv.withdrawMode&&iv.withdrawMode!=='none');if(iv.autoEducationWithdraw===undefined)iv.autoEducationWithdraw=true;if(!Array.isArray(iv.withdrawalPlans))iv.withdrawalPlans=[];if(iv.cashReserve===undefined)iv.cashReserve=0}state.categories.forEach(x=>{if(x.category==='income'){x.type='income';x.categoryTitle='01. 収入（世帯主・配偶者）'}})}}catch(e){}}
 function addRow(list,html){let div=document.createElement('div');div.innerHTML=html;list.appendChild(div)}
 function renderLists(){
  const annual=$('annualList'); if(annual) annual.innerHTML=state.annual.length?state.annual.map((x,i)=>`<div class="item"><div><b>${x.age}歳〜</b><div>${esc(x.name)}（${x.type==='income'?'収入':'支出'}）</div></div><div>${yen(x.amount)}</div><div></div><button class="danger" onclick="removeItem('annual',${i})">削除</button></div>`).join(''):'まだ登録されていません。';
@@ -180,6 +180,15 @@ function buildCategoryPages(){
   }else if(c.id==='investment'){
    fields=`<div class="field"><label>現在の運用資産額（万円）</label><input id="invInitialBalance" type="number" min="0" step="0.1" value="${(state.investment.initialBalance||0)/10000}"></div>\n   <div class="field"><label>想定運用利回り（年間％）</label><input id="invReturn" type="number" step="0.1" value="${state.investment.returnRate??3}"></div>
    <div class="field"><label>毎年の積立額（万円）</label><input id="invContribution" type="number" min="0" step="0.1" value="${(state.investment.annualContribution||0)/10000}"></div>
+   <div class="field"><label>生活防衛資金（万円）</label><input id="invCashReserve" type="number" min="0" step="0.1" value="${(state.investment.cashReserve||0)/10000}"></div>
+   <div class="field" style="grid-column:1/-1"><p class="muted">目的別の支出は投資資産を優先して取り崩します。不足時のみ、生活防衛資金を超える現金を使用します。</p><h3>目的別取り崩し計画</h3><div id="withdrawalPlanList"></div></div>
+   <div class="field"><label>取り崩し目的</label><input id="wpName" placeholder="例：老人ホーム・介護費用"></div>
+   <div class="field"><label>対象者</label><select id="wpOwner"><option value="main">世帯主</option><option value="partner">配偶者</option><option value="child1">第1子</option><option value="child2">第2子</option></select></div>
+   <div class="field"><label>開始年齢（対象者）</label><input id="wpStart" type="number" value="85"></div>
+   <div class="field"><label>終了年齢（継続の場合）</label><input id="wpEnd" type="number" value="100"></div>
+   <div class="field"><label>取り崩し方法</label><select id="wpMode"><option value="lump">一括</option><option value="yearly">毎年</option><option value="monthly">毎月</option></select></div>
+   <div class="field"><label>金額（万円）</label><input id="wpAmount" type="number" min="0" step="0.1"></div>
+   <div class="field"><button type="button" onclick="addWithdrawalPlan()">取り崩し計画を追加</button></div>
    <div class="field" style="grid-column:1/-1"><label><input id="invAutoEducationWithdraw" type="checkbox" ${state.investment.autoEducationWithdraw!==false?'checked':''}> 大学費用に合わせて必要額だけ自動で取り崩す</label><p class="muted">大学（国公立・私立）の授業料と自宅外通学費を対象に、各年の支出額を上限として運用資産を売却します。売却後の残りは運用を継続します。</p></div>
    <div class="field"><label>取り崩し方法（その他の計画）</label><select id="invWithdrawMode" onchange="toggleWithdrawFields()"><option value="none">取り崩さない</option><option value="lump">① 一括で全額取り崩す</option><option value="installment">② 毎年分割して取り崩す</option><option value="mixed">③ 一部を一括、残りを分割</option></select></div>
    <div class="field" id="invAgeField"><label>取り崩し開始年齢（世帯主）</label><input id="invWithdrawAge" type="number" value="${state.investment.withdrawAge||65}"></div>
@@ -199,7 +208,7 @@ function buildCategoryPages(){
   <div class="panel"><h2>登録済み項目</h2><div id="catentries_${c.id}"></div></div>`;
   host.appendChild(page);
  });
- renderCategoryEntries();renderInvestmentRegistered();
+ renderCategoryEntries();renderInvestmentRegistered();renderWithdrawalPlans();
  if($('invWithdrawMode'))$('invWithdrawMode').value=state.investment.withdrawMode||'none';if($('invAutoEducationWithdraw'))$('invAutoEducationWithdraw').checked=state.investment.autoEducationWithdraw!==false;
  toggleWithdrawFields();
 }
@@ -210,6 +219,24 @@ window.toggleWithdrawFields=()=>{
  if($('invLumpField'))$('invLumpField').style.display=mode==='mixed'?'':'none';
  if($('invYearsField'))$('invYearsField').style.display=(mode==='installment'||mode==='mixed')?'':'none';
 };
+
+window.addWithdrawalPlan=()=>{
+ const name=$('wpName')?.value.trim(),amount=manToYen('wpAmount'),mode=$('wpMode')?.value||'lump';
+ if(!name||amount<=0){alert('目的名と金額を入力してください。');return}
+ const owner=$('wpOwner')?.value||'main',start=Number($('wpStart')?.value)||32;
+ const end=mode==='lump'?start:Math.max(start,Number($('wpEnd')?.value)||start);
+ const v=state.investment||(state.investment={});
+ v.withdrawalPlans=Array.isArray(v.withdrawalPlans)?v.withdrawalPlans:[];
+ v.withdrawalPlans.push({name,owner,start,end,mode,amount});
+ $('wpName').value='';$('wpAmount').value='';
+ renderWithdrawalPlans();calculate();save();
+};
+window.removeWithdrawalPlan=i=>{state.investment.withdrawalPlans.splice(i,1);renderWithdrawalPlans();calculate();save();};
+function renderWithdrawalPlans(){
+ const el=$('withdrawalPlanList');if(!el)return;
+ const plans=state.investment?.withdrawalPlans||[];
+ el.innerHTML=plans.length?plans.map((p,i)=>`<div class="item"><div><b>${escapeHtml(p.name)}</b><div class="muted">${({main:'世帯主',partner:'配偶者',child1:'第1子',child2:'第2子'}[p.owner]||'世帯主')}・${p.start}歳${p.mode==='lump'?'に一括':`〜${p.end}歳・${p.mode==='monthly'?'毎月':'毎年'}`}・${yen(p.amount)}${p.mode==='monthly'?'／月':p.mode==='yearly'?'／年':''}</div></div><button class="danger" onclick="removeWithdrawalPlan(${i})">削除</button></div>`).join(''):'<div class="empty">取り崩し計画はまだありません。</div>';
+}
 function renderInvestmentRegistered(){
  const el=$('catentries_investment');if(!el)return;
  const v=state.investment||{};
@@ -236,11 +263,11 @@ window.removeInvestmentSettings=()=>{
  if($('invWithdrawMode'))$('invWithdrawMode').value='none';
  if($('invWithdrawAge'))$('invWithdrawAge').value=65;
  if($('invWithdrawYears'))$('invWithdrawYears').value=20;
- toggleWithdrawFields();renderInvestmentRegistered();calculate();save();
+ toggleWithdrawFields();renderInvestmentRegistered();renderWithdrawalPlans();calculate();save();
 };
 window.saveInvestmentSettings=()=>{
- state.investment={initialBalance:manToYen('invInitialBalance'),returnRate:Number($('invReturn').value)||0,annualContribution:manToYen('invContribution'),withdrawMode:$('invWithdrawMode').value,withdrawAge:Number($('invWithdrawAge').value)||65,withdrawYears:Math.max(1,Number($('invWithdrawYears').value)||1),lumpAmount:manToYen('invLumpAmount'),autoEducationWithdraw:$('invAutoEducationWithdraw')?.checked!==false,configured:true};
- renderInvestmentRegistered();calculate();save();alert('資産運用設定を保存しました。');
+ state.investment={initialBalance:manToYen('invInitialBalance'),returnRate:Number($('invReturn').value)||0,annualContribution:manToYen('invContribution'),withdrawMode:$('invWithdrawMode').value,withdrawAge:Number($('invWithdrawAge').value)||65,withdrawYears:Math.max(1,Number($('invWithdrawYears').value)||1),lumpAmount:manToYen('invLumpAmount'),autoEducationWithdraw:$('invAutoEducationWithdraw')?.checked!==false,cashReserve:manToYen('invCashReserve'),withdrawalPlans:state.investment?.withdrawalPlans||[],configured:true};
+ renderInvestmentRegistered();renderWithdrawalPlans();renderWithdrawalPlans();calculate();save();alert('資産運用設定を保存しました。');
 };
 window.setIncomeOwner=()=>{
  const owner=$('catowner_income')?.value||'main';
@@ -321,7 +348,7 @@ function renderCategoryEntries(){
 window.removeCategoryEntry=i=>{state.categories.splice(i,1);renderCategoryEntries();calculate();save()};
 let graphEnabled=false;
 function calculate(){
- const p=profile(),startAge=Number(p.mainAge)||32,endAge=Number(p.endAge)||90,partner=Number(p.partnerAge)||35;
+ const p=profile(),startAge=Number(p.mainAge)||32,endAge=Number(p.endAge)||100,partner=Number(p.partnerAge)||35;
  const initialCash=state.assets.reduce((s,x)=>s+x.amount,0);
  const initialPortfolio=Number(state.investment?.initialBalance)||0;
  const startAssets=initialCash+initialPortfolio;
@@ -375,6 +402,13 @@ function calculate(){
    if(x.type==='income'){income+=v;incomeDetails.push({name:x.name||'収入',amount:v})}else{expense+=v;expenseDetails.push({name:x.name||'支出',amount:v})}
   });
   const partnerAge=partner+yrs;
+  const planAgeFor=owner=>owner==='partner'?partnerAge:owner==='child1'?(Number(p.child1)||4)+yrs:owner==='child2'?(Number(p.child2)||1)+yrs:age;
+  const activePlans=[];
+  (state.investment?.withdrawalPlans||[]).forEach(plan=>{
+   const pa=planAgeFor(plan.owner||'main');
+   const due=plan.mode==='lump'?pa===Number(plan.start):pa>=Number(plan.start)&&pa<=Number(plan.end);
+   if(due){const annualAmount=plan.mode==='monthly'?Number(plan.amount)*12:Number(plan.amount);expense+=annualAmount;expenseDetails.push({name:plan.name+'（目的別支出）',amount:annualAmount});activePlans.push({name:plan.name,amount:annualAmount});}
+  });
   if(age===Number(p.retireAge)){const v=Number(p.retirePay)||0;income+=v;if(v)incomeDetails.push({name:'あなたの退職金',amount:v})}
   if(partnerAge===Number(p.partnerRetireAge)){const v=Number(p.partnerRetirePay)||0;income+=v;if(v)incomeDetails.push({name:'配偶者の退職金',amount:v})}
   if(age>=Number(p.dcStartAge)&&Number(p.dcPayout)>0&&age===Number(p.dcStartAge)){const v=Number(p.dcPayout);income+=v;incomeDetails.push({name:'確定拠出年金の受取',amount:v})}
@@ -388,6 +422,12 @@ function calculate(){
   const portfolioBeforeWithdrawal=Math.max(0,openingPortfolioBalance+investment+contribution);
   // 大学費用は、必要になった年に必要額だけ運用資産を売却する。
   const educationWithdrawal=inv.autoEducationWithdraw===false?0:Math.min(portfolioBeforeWithdrawal,Math.max(0,universityEducationNeed));
+  const purposeNeed=activePlans.reduce((sum,x)=>sum+x.amount,0);
+  const purposePortfolioWithdrawal=Math.min(Math.max(0,portfolioBeforeWithdrawal-educationWithdrawal),purposeNeed);
+  const reserve=Math.max(0,Number(inv.cashReserve)||0);
+  const cashAvailable=Math.max(0,openingCashBalance-reserve);
+  const purposeCashWithdrawal=Math.min(cashAvailable,Math.max(0,purposeNeed-purposePortfolioWithdrawal));
+  const purposeShortfall=Math.max(0,purposeNeed-purposePortfolioWithdrawal-purposeCashWithdrawal);
   let plannedWithdrawal=0;
   const availableAfterEducation=Math.max(0,portfolioBeforeWithdrawal-educationWithdrawal);
   if(withdrawMode==='lump'&&age===withdrawAge)plannedWithdrawal=availableAfterEducation;
@@ -402,7 +442,7 @@ function calculate(){
     plannedWithdrawal=availableAfterEducation/remaining;
    }
   }
-  const withdrawal=educationWithdrawal+plannedWithdrawal;
+  const withdrawal=educationWithdrawal+purposePortfolioWithdrawal+plannedWithdrawal;
   const closingPortfolioBalance=Math.max(0,portfolioBeforeWithdrawal-withdrawal);
   const ordinaryIncome=income;
   const ordinaryNet=ordinaryIncome-expense;
@@ -418,7 +458,7 @@ function calculate(){
    income:displayedIncome,expense,net,balance,investment,contribution,withdrawal,
    openingBalance,ordinaryIncome,ordinaryNet,closingBalance:balance,
    openingCashBalance,openingPortfolioBalance,cashBalance,portfolioBalance,
-   educationWithdrawal,plannedWithdrawal,universityEducationNeed,
+   educationWithdrawal,plannedWithdrawal,purposePortfolioWithdrawal,purposeCashWithdrawal,purposeNeed,purposeShortfall,activePlans,universityEducationNeed,
    incomeDetails,expenseDetails
   });
  }
@@ -427,7 +467,7 @@ function calculate(){
  $('mEnd').textContent=startAssets?yen(rows.at(-1)?.balance||0):'未入力';
  let peak=rows.reduce((a,b)=>b.balance>a.balance?b:a,rows[0]||{age:0,balance:0});
  $('mPeak').textContent=startAssets?peak.age+'歳':'--';$('mPeakVal').textContent=startAssets?yen(peak.balance):'資産入力後に表示';
- let dep=rows.find(r=>r.balance<0);$('mDeplete').textContent=startAssets?(dep?dep.age+'歳':'90歳まで枯渇なし'):'--';
+ let dep=rows.find(r=>r.balance<0);$('mDeplete').textContent=startAssets?(dep?dep.age+'歳':'100歳まで枯渇なし'):'--';
  $('resultRows').innerHTML=rows.map((r,i)=>`<tr data-result-index="${i}" style="cursor:pointer"><td>${r.year}年</td><td>${r.age}歳</td><td>${r.partnerAge}歳</td><td>${yen(r.income)}</td><td>${yen(r.expense)}</td><td style="color:${r.net<0?'#c6534b':'#315f4b'}">${yen(r.net)}</td><td><b>${yen(r.balance)}</b></td></tr>`).join('');
  if(graphEnabled) drawChart(rows,startAssets>0); else { const chart=$('chart'); if(chart) chart.innerHTML=''; }
  document.querySelectorAll('[data-result-index]').forEach(el=>el.addEventListener('click',()=>showAgeDetail(rows[Number(el.dataset.resultIndex)])));
@@ -444,6 +484,9 @@ function showAgeDetail(r){
  </div>
  <div class="detail-line"><span>年間収入（取り崩し含む）</span><b>${yen(r.income)}</b></div>
  <div class="detail-line"><span>年間支出</span><b>${yen(r.expense)}</b></div>
+ <div class="detail-line"><span>目的別取り崩し（投資資産）</span><b>${yen(r.purposePortfolioWithdrawal||0)}</b></div>
+ <div class="detail-line"><span>目的別取り崩し（防衛資金超の現金）</span><b>${yen(r.purposeCashWithdrawal||0)}</b></div>
+ <div class="detail-line"><span>目的別資金不足</span><b>${yen(r.purposeShortfall||0)}</b></div>
  <div class="detail-line"><span>年間収支</span><b>${yen(r.net)}</b></div>
  <div class="detail-line"><span>年初金融資産</span><b>${yen(r.openingBalance)}</b></div>
  <div class="detail-line"><span>運用益</span><b>${yen(r.investment)}</b></div>
