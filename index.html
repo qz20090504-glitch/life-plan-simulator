@@ -56,7 +56,7 @@ table{width:100%;border-collapse:collapse;font-size:12px;white-space:nowrap}th,t
    <div class="chart-scroll" aria-label="グラフは左右にスクロールできます">
     <svg id="chart" class="chart" viewBox="0 0 1800 480" role="img" aria-label="ライフプラン推移グラフ"></svg>
    </div>
-   <div class="legend"><span><i class="dot" style="background:#477d62"></i>年間収入</span><span><i class="dot" style="background:#d96b61"></i>年間支出</span><span><i class="dot" style="background:#4b83b8"></i>総資産残高（現金＋運用資産）</span><span><i class="dot" style="background:#2f9b8f"></i>運用資産残高（取り崩し後）</span></div>
+   <div class="legend"><span><i class="dot" style="background:#269B72"></i>世帯主給与</span><span><i class="dot" style="background:#A5BE45"></i>配偶者給与</span><span><i class="dot" style="background:#8DBF70"></i>児童手当（2人分）</span><span><i class="dot" style="background:#62B5E5"></i>世帯主年金</span><span><i class="dot" style="background:#8AD8E8"></i>配偶者年金</span><span><i class="dot" style="background:#9AA59D"></i>その他収入</span><span><i class="dot" style="background:#d96b61"></i>年間支出</span><span><i class="dot" style="background:#4b83b8"></i>総資産残高</span><span><i class="dot" style="background:#2f9b8f"></i>運用資産残高</span></div>
    <div id="ageDetail" class="notice" style="margin-top:14px"><b>年齢別の詳細</b><div class="muted">グラフ上の年齢または年齢別シミュレーションの行をタップすると、収入・支出・資産の内訳を確認できます。</div></div>
    <p class="muted">※入力された条件による概算です。税金・社会保険料・運用商品の価格変動などは、設定した金額や率に基づく簡易計算です。</p>
   </div>
@@ -363,13 +363,13 @@ function calculate(){
  for(let age=startAge;age<=endAge;age++){
   state.annual.filter(x=>x.age===age).forEach(x=>{(x.type==='income'?baseIncome:baseExpense)[x.name]=x.amount});
   let income=Object.values(baseIncome).reduce((a,b)=>a+b,0),expense=Object.values(baseExpense).reduce((a,b)=>a+b,0);
-  const incomeDetails=Object.entries(baseIncome).map(([name,amount])=>({name,amount}));
+  const incomeDetails=Object.entries(baseIncome).map(([name,amount])=>({name,amount,colorKey:/児童手当/.test(name)?'childAllowance':'other'}));
   const expenseDetails=Object.entries(baseExpense).map(([name,amount])=>({name,amount}));
   const yrs=age-startAge;
   income=Object.values(baseIncome).reduce((a,b)=>a+b,0);
   expense=Object.values(baseExpense).reduce((a,b)=>a+b,0);
-  state.recurring.forEach(x=>{if(age>=x.start&&age<=x.end){let v=x.amount*(x.unit==='month'?12:1);if(x.type==='income'){income+=v;incomeDetails.push({name:x.name||'定期収入',amount:v})}else{expense+=v;expenseDetails.push({name:x.name||'定期支出',amount:v})}}});
-  state.once.filter(x=>x.age===age).forEach(x=>{if(x.type==='income'){income+=x.amount;incomeDetails.push({name:x.name||'臨時収入',amount:x.amount})}else{expense+=x.amount;expenseDetails.push({name:x.name||'臨時支出',amount:x.amount})}});
+  state.recurring.forEach(x=>{if(age>=x.start&&age<=x.end){let v=x.amount*(x.unit==='month'?12:1);if(x.type==='income'){income+=v;incomeDetails.push({name:x.name||'定期収入',amount:v,colorKey:/児童手当/.test(x.name||'')?'childAllowance':'other'})}else{expense+=v;expenseDetails.push({name:x.name||'定期支出',amount:v})}}});
+  state.once.filter(x=>x.age===age).forEach(x=>{if(x.type==='income'){income+=x.amount;incomeDetails.push({name:x.name||'臨時収入',amount:x.amount,colorKey:/児童手当/.test(x.name||'')?'childAllowance':'other'})}else{expense+=x.amount;expenseDetails.push({name:x.name||'臨時支出',amount:x.amount})}});
   const personAgeFor=(owner)=>owner==='partner'?partner+yrs:owner==='child1'?(Number(p.child1)||4)+yrs:owner==='child2'?(Number(p.child2)||1)+yrs:age;
   const educationBands={'幼稚園':[3,5],'小学校':[6,11],'中学校':[12,14],'公立高校':[15,17],'私立高校':[15,17],'国公立大学':[18,21],'文系私立':[18,21],'理系私立':[18,21]};
   let universityEducationNeed=0;
@@ -393,11 +393,11 @@ function calculate(){
     return;
    }
    if(x.category==='pension'){
-    if(personAge>=Number(x.start)){income+=x.amount;incomeDetails.push({name:(x.owner==='partner'?'配偶者':'世帯主')+' '+(x.name||'年金'),amount:x.amount})}
+    if(personAge>=Number(x.start)){income+=x.amount;incomeDetails.push({name:(x.owner==='partner'?'配偶者':'世帯主')+' '+(x.name||'年金'),amount:x.amount,colorKey:x.owner==='partner'?'partnerPension':'mainPension'})}
     return;
    }
    if(x.category==='oneoff'){
-    if(personAge===Number(x.personAge)){if(x.type==='income'){income+=x.amount;incomeDetails.push({name:x.name||'臨時収入',amount:x.amount})}else{expense+=x.amount;expenseDetails.push({name:x.name||'臨時支出',amount:x.amount})}}
+    if(personAge===Number(x.personAge)){if(x.type==='income'){income+=x.amount;incomeDetails.push({name:x.name||'臨時収入',amount:x.amount,colorKey:/児童手当/.test(x.name||'')?'childAllowance':'other'})}else{expense+=x.amount;expenseDetails.push({name:x.name||'臨時支出',amount:x.amount})}}
     return;
    }
    if(personAge<x.start||personAge>x.end)return;
@@ -405,7 +405,7 @@ function calculate(){
    let v=x.amount;
    if(x.category==='income') v*=Math.pow(1+(Number(x.salaryGrowth)||0)/100,yearsInCategory);
    if(x.category==='living') v*=Math.pow(1+(Number(x.inflationRate)||0)/100,yearsInCategory);
-   if(x.type==='income'){income+=v;incomeDetails.push({name:x.name||'収入',amount:v})}else{expense+=v;expenseDetails.push({name:x.name||'支出',amount:v})}
+   if(x.type==='income'){income+=v;incomeDetails.push({name:x.name||'収入',amount:v,colorKey:x.category==='income'?(x.owner==='partner'?'partnerSalary':'mainSalary'):(/児童手当/.test(x.name||'')?'childAllowance':'other')})}else{expense+=v;expenseDetails.push({name:x.name||'支出',amount:v})}
   });
   const partnerAge=partner+yrs;
   const planAgeFor=owner=>owner==='partner'?partnerAge:owner==='child1'?(Number(p.child1)||4)+yrs:owner==='child2'?(Number(p.child2)||1)+yrs:age;
@@ -415,9 +415,9 @@ function calculate(){
    const due=plan.mode==='lump'?pa===Number(plan.start):pa>=Number(plan.start)&&pa<=Number(plan.end);
    if(due){const annualAmount=plan.mode==='monthly'?Number(plan.amount)*12:Number(plan.amount);expense+=annualAmount;expenseDetails.push({name:plan.name+'（目的別支出）',amount:annualAmount});activePlans.push({name:plan.name,amount:annualAmount});}
   });
-  if(age===Number(p.retireAge)){const v=Number(p.retirePay)||0;income+=v;if(v)incomeDetails.push({name:'あなたの退職金',amount:v})}
-  if(partnerAge===Number(p.partnerRetireAge)){const v=Number(p.partnerRetirePay)||0;income+=v;if(v)incomeDetails.push({name:'配偶者の退職金',amount:v})}
-  if(age>=Number(p.dcStartAge)&&Number(p.dcPayout)>0&&age===Number(p.dcStartAge)){const v=Number(p.dcPayout);income+=v;incomeDetails.push({name:'確定拠出年金の受取',amount:v})}
+  if(age===Number(p.retireAge)){const v=Number(p.retirePay)||0;income+=v;if(v)incomeDetails.push({name:'あなたの退職金',amount:v,colorKey:'other'})}
+  if(partnerAge===Number(p.partnerRetireAge)){const v=Number(p.partnerRetirePay)||0;income+=v;if(v)incomeDetails.push({name:'配偶者の退職金',amount:v,colorKey:'other'})}
+  if(age>=Number(p.dcStartAge)&&Number(p.dcPayout)>0&&age===Number(p.dcStartAge)){const v=Number(p.dcPayout);income+=v;incomeDetails.push({name:'確定拠出年金の受取',amount:v,colorKey:'other'})}
   const inv=state.investment||{},withdrawMode=inv.withdrawMode||'none',withdrawAge=Number(inv.withdrawAge)||65,withdrawYears=Math.max(1,Number(inv.withdrawYears)||1),rate=(Number(inv.returnRate??p.returnRate)||0)/100;
   const openingBalance=balance;
   const openingCashBalance=cashBalance;
@@ -462,6 +462,7 @@ function calculate(){
   rows.push({
    age,partnerAge,year:(Number((p.startMonth||'2027-01').slice(0,4))+yrs),
    income:displayedIncome,expense,net,balance,investment,contribution,withdrawal,
+   incomeGroups:incomeDetails.reduce((a,d)=>{const k=d.colorKey||'other';a[k]=(a[k]||0)+(Number(d.amount)||0);return a;},{}),
    openingBalance,ordinaryIncome,ordinaryNet,closingBalance:balance,
    openingCashBalance,openingPortfolioBalance,cashBalance,portfolioBalance,
    educationWithdrawal,plannedWithdrawal,purposePortfolioWithdrawal,purposeCashWithdrawal,purposeNeed,purposeShortfall,activePlans,universityEducationNeed,
@@ -561,8 +562,17 @@ function drawChart(rows,hasAssets){
  rows.forEach((r,i)=>{if(i%labelEvery===0||i===rows.length-1)s+=`<text x="${x(i)}" y="${H-22}" text-anchor="middle" font-size="14" fill="#718078">${r.age}歳</text>`});
  const bw=Math.max(5,Math.min(15,iw/rows.length*.3));
  rows.forEach((r,i)=>{
-  const xx=x(i),incomeY=yFlow(Number(r.income)||0),expenseY=yFlow(-(Number(r.expense)||0));
-  s+=`<rect x="${xx-bw/2}" y="${incomeY}" width="${bw}" height="${Math.max(1,zeroY-incomeY)}" rx="2" fill="#6eaa83"/>`;
+  const xx=x(i),expenseY=yFlow(-(Number(r.expense)||0));
+  const palette={mainSalary:'#269B72',partnerSalary:'#A5BE45',childAllowance:'#8DBF70',mainPension:'#62B5E5',partnerPension:'#8AD8E8',other:'#9AA59D'};
+  const order=['mainSalary','partnerSalary','childAllowance','mainPension','partnerPension','other'];
+  let cumulative=0;
+  order.forEach(key=>{
+   const amount=Math.max(0,Number(r.incomeGroups?.[key])||0);
+   if(amount<=0)return;
+   const yTop=yFlow(cumulative+amount),yBottom=yFlow(cumulative);
+   s+=`<rect x="${xx-bw/2}" y="${yTop}" width="${bw}" height="${Math.max(1,yBottom-yTop)}" fill="${palette[key]}"><title>${r.age}歳 ${({mainSalary:'世帯主給与',partnerSalary:'配偶者給与',childAllowance:'児童手当',mainPension:'世帯主年金',partnerPension:'配偶者年金',other:'その他収入'})[key]}：${Math.round(amount/10000).toLocaleString('ja-JP')}万円</title></rect>`;
+   cumulative+=amount;
+  });
   s+=`<rect x="${xx-bw/2}" y="${zeroY}" width="${bw}" height="${Math.max(1,expenseY-zeroY)}" rx="2" fill="#e58b7f"/>`;
  });
  s+=`<polyline points="${rows.map((r,i)=>`${x(i)},${yAsset(Number(r.closingBalance??r.balance)||0)}`).join(' ')}" fill="none" stroke="#4b83b8" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>`;
@@ -583,7 +593,7 @@ function drawChart(rows,hasAssets){
    const pv=Number(r.portfolioBalance)||0,py=yAsset(pv);s+=`<circle cx="${x(i)}" cy="${py}" r="3.5" fill="#2f9b8f"><title>${r.age}歳 運用資産残高：${Math.round(pv/10000).toLocaleString('ja-JP')}万円</title></circle>`;
   }
  });
- s+=`<text x="${L}" y="20" font-size="14" fill="#65756b">年間収入（＋）・年間支出（−）</text><text x="${W-R}" y="20" text-anchor="end" font-size="14" fill="#4b83b8">青線：総資産残高　緑の破線：運用資産残高（右軸）</text>`;
+ s+=`<text x="${L}" y="20" font-size="14" fill="#65756b">年間収入（内訳別・積み上げ）＋年間支出（−）</text><text x="${W-R}" y="20" text-anchor="end" font-size="14" fill="#4b83b8">青線：総資産残高　緑の破線：運用資産残高（右軸）</text>`;
  // 各年齢の位置に透明なタップ領域を設け、グラフから詳細を開けるようにする。
  rows.forEach((r,i)=>{const left=Math.max(L,x(i)-Math.max(12,iw/rows.length/2));const right=Math.min(W-R,x(i)+Math.max(12,iw/rows.length/2));s+=`<rect x="${left}" y="${T}" width="${Math.max(1,right-left)}" height="${ih}" fill="transparent" data-chart-index="${i}" style="cursor:pointer"/>`;});
  svg.innerHTML=s;
