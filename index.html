@@ -56,7 +56,7 @@ table{width:100%;border-collapse:collapse;font-size:12px;white-space:nowrap}th,t
    <div class="chart-scroll" aria-label="グラフは左右にスクロールできます">
     <svg id="chart" class="chart" viewBox="0 0 1800 480" role="img" aria-label="ライフプラン推移グラフ"></svg>
    </div>
-   <div class="legend"><span><i class="dot" style="background:#477d62"></i>年間収入</span><span><i class="dot" style="background:#d96b61"></i>年間支出</span><span><i class="dot" style="background:#4b83b8"></i>資産の推移</span></div>
+   <div class="legend"><span><i class="dot" style="background:#477d62"></i>年間収入</span><span><i class="dot" style="background:#d96b61"></i>年間支出</span><span><i class="dot" style="background:#4b83b8"></i>総資産残高（現金＋運用資産）</span><span><i class="dot" style="background:#2f9b8f"></i>運用資産残高（取り崩し後）</span></div>
    <div id="ageDetail" class="notice" style="margin-top:14px"><b>年齢別の詳細</b><div class="muted">グラフ上の年齢または年齢別シミュレーションの行をタップすると、収入・支出・資産の内訳を確認できます。</div></div>
    <p class="muted">※入力された条件による概算です。税金・社会保険料・運用商品の価格変動などは、設定した金額や率に基づく簡易計算です。</p>
   </div>
@@ -509,6 +509,7 @@ function drawChart(rows,hasAssets){
  const incomes=rows.map(r=>Number(r.income)||0);
  const expenses=rows.map(r=>Math.max(0,Number(r.expense)||0));
  const balances=rows.map(r=>Number(r.closingBalance??r.balance)||0);
+ const portfolios=rows.map(r=>Number(r.portfolioBalance)||0);
 
  // 左軸の刻み幅は年間収支の規模に応じて500万円または1,000万円に自動調整。
  const flowMagnitude=Math.max(Math.max(...incomes,0),Math.max(...expenses,0));
@@ -561,6 +562,7 @@ function drawChart(rows,hasAssets){
   s+=`<rect x="${xx-bw/2}" y="${zeroY}" width="${bw}" height="${Math.max(1,expenseY-zeroY)}" rx="2" fill="#e58b7f"/>`;
  });
  s+=`<polyline points="${rows.map((r,i)=>`${x(i)},${yAsset(Number(r.closingBalance??r.balance)||0)}`).join(' ')}" fill="none" stroke="#4b83b8" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>`;
+ s+=`<polyline points="${rows.map((r,i)=>`${x(i)},${yAsset(Number(r.portfolioBalance)||0)}`).join(' ')}" fill="none" stroke="#2f9b8f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="8 5"/>`;
  rows.forEach((r,i)=>{
   if(i===0||i===rows.length-1||i%Math.max(1,Math.ceil(rows.length/12))===0){
    const val=Number(r.closingBalance??r.balance)||0,yy=yAsset(val);
@@ -569,11 +571,15 @@ function drawChart(rows,hasAssets){
 年間収支：${Math.round((Number(r.ordinaryNet)||0)/10000).toLocaleString('ja-JP')}万円
 運用益：${Math.round((Number(r.investment)||0)/10000).toLocaleString('ja-JP')}万円
 積立額：${Math.round((Number(r.contribution)||0)/10000).toLocaleString('ja-JP')}万円
-年末資産：${Math.round(val/10000).toLocaleString('ja-JP')}万円</title></circle>`;
+年末総資産：${Math.round(val/10000).toLocaleString('ja-JP')}万円
+運用資産残高：${Math.round((Number(r.portfolioBalance)||0)/10000).toLocaleString('ja-JP')}万円
+大学費用取り崩し：${Math.round((Number(r.educationWithdrawal)||0)/10000).toLocaleString('ja-JP')}万円
+その他の取り崩し：${Math.round((Number(r.plannedWithdrawal)||0)/10000).toLocaleString('ja-JP')}万円</title></circle>`;
    if(i===0)s+=`<text x="${x(i)+10}" y="${yy-12}" font-size="14" fill="#2c6396" font-weight="bold">${Math.round(val/10000).toLocaleString('ja-JP')}万円</text>`;
+   const pv=Number(r.portfolioBalance)||0,py=yAsset(pv);s+=`<circle cx="${x(i)}" cy="${py}" r="3.5" fill="#2f9b8f"><title>${r.age}歳 運用資産残高：${Math.round(pv/10000).toLocaleString('ja-JP')}万円</title></circle>`;
   }
  });
- s+=`<text x="${L}" y="20" font-size="14" fill="#65756b">年間収入（＋）・年間支出（−）</text><text x="${W-R}" y="20" text-anchor="end" font-size="14" fill="#4b83b8">青線：資産の推移（右軸）</text>`;
+ s+=`<text x="${L}" y="20" font-size="14" fill="#65756b">年間収入（＋）・年間支出（−）</text><text x="${W-R}" y="20" text-anchor="end" font-size="14" fill="#4b83b8">青線：総資産残高　緑の破線：運用資産残高（右軸）</text>`;
  // 各年齢の位置に透明なタップ領域を設け、グラフから詳細を開けるようにする。
  rows.forEach((r,i)=>{const left=Math.max(L,x(i)-Math.max(12,iw/rows.length/2));const right=Math.min(W-R,x(i)+Math.max(12,iw/rows.length/2));s+=`<rect x="${left}" y="${T}" width="${Math.max(1,right-left)}" height="${ih}" fill="transparent" data-chart-index="${i}" style="cursor:pointer"/>`;});
  svg.innerHTML=s;
