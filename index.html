@@ -95,7 +95,7 @@ function save(){
   return false;
  }
 }
-function load(){try{let d=JSON.parse(localStorage.getItem('lifePlanSimulatorV1'));if(d){applyProfile(d.profile||{});['annual','recurring','once','assets','categories'].forEach(k=>state[k]=d[k]||[]);state.investment=d.investment||state.investment;if(state.investment){const iv=state.investment;iv.configured=!!iv.configured||Number(iv.initialBalance)>0||Number(iv.annualContribution)>0||Number(iv.lumpAmount)>0||Number(iv.returnRate)!==3||(iv.withdrawMode&&iv.withdrawMode!=='none')}state.categories.forEach(x=>{if(x.category==='income'){x.type='income';x.categoryTitle='01. 収入（世帯主・配偶者）'}})}}catch(e){}}
+function load(){try{let d=JSON.parse(localStorage.getItem('lifePlanSimulatorV1'));if(d){applyProfile(d.profile||{});['annual','recurring','once','assets','categories'].forEach(k=>state[k]=d[k]||[]);state.investment=d.investment||state.investment;if(state.investment){const iv=state.investment;iv.configured=!!iv.configured||Number(iv.initialBalance)>0||Number(iv.annualContribution)>0||Number(iv.lumpAmount)>0||Number(iv.returnRate)!==3||(iv.withdrawMode&&iv.withdrawMode!=='none');if(iv.autoEducationWithdraw===undefined)iv.autoEducationWithdraw=true}state.categories.forEach(x=>{if(x.category==='income'){x.type='income';x.categoryTitle='01. 収入（世帯主・配偶者）'}})}}catch(e){}}
 function addRow(list,html){let div=document.createElement('div');div.innerHTML=html;list.appendChild(div)}
 function renderLists(){
  const annual=$('annualList'); if(annual) annual.innerHTML=state.annual.length?state.annual.map((x,i)=>`<div class="item"><div><b>${x.age}歳〜</b><div>${esc(x.name)}（${x.type==='income'?'収入':'支出'}）</div></div><div>${yen(x.amount)}</div><div></div><button class="danger" onclick="removeItem('annual',${i})">削除</button></div>`).join(''):'まだ登録されていません。';
@@ -180,12 +180,13 @@ function buildCategoryPages(){
   }else if(c.id==='investment'){
    fields=`<div class="field"><label>現在の運用資産額（万円）</label><input id="invInitialBalance" type="number" min="0" step="0.1" value="${(state.investment.initialBalance||0)/10000}"></div>\n   <div class="field"><label>想定運用利回り（年間％）</label><input id="invReturn" type="number" step="0.1" value="${state.investment.returnRate??3}"></div>
    <div class="field"><label>毎年の積立額（万円）</label><input id="invContribution" type="number" min="0" step="0.1" value="${(state.investment.annualContribution||0)/10000}"></div>
-   <div class="field"><label>取り崩し方法</label><select id="invWithdrawMode" onchange="toggleWithdrawFields()"><option value="none">取り崩さない</option><option value="lump">① 一括で全額取り崩す</option><option value="installment">② 毎年分割して取り崩す</option><option value="mixed">③ 一部を一括、残りを分割</option></select></div>
+   <div class="field" style="grid-column:1/-1"><label><input id="invAutoEducationWithdraw" type="checkbox" ${state.investment.autoEducationWithdraw!==false?'checked':''}> 大学費用に合わせて必要額だけ自動で取り崩す</label><p class="muted">大学（国公立・私立）の授業料と自宅外通学費を対象に、各年の支出額を上限として運用資産を売却します。売却後の残りは運用を継続します。</p></div>
+   <div class="field"><label>取り崩し方法（その他の計画）</label><select id="invWithdrawMode" onchange="toggleWithdrawFields()"><option value="none">取り崩さない</option><option value="lump">① 一括で全額取り崩す</option><option value="installment">② 毎年分割して取り崩す</option><option value="mixed">③ 一部を一括、残りを分割</option></select></div>
    <div class="field" id="invAgeField"><label>取り崩し開始年齢（世帯主）</label><input id="invWithdrawAge" type="number" value="${state.investment.withdrawAge||65}"></div>
    <div class="field withdraw-field" id="invLumpField"><label>一括取り崩し額（万円）</label><input id="invLumpAmount" type="number" min="0" step="0.1" value="${(state.investment.lumpAmount||0)/10000}"></div>
    <div class="field withdraw-field" id="invYearsField"><label>分割取り崩し年数</label><input id="invWithdrawYears" type="number" min="1" value="${state.investment.withdrawYears||20}"></div>
    <button type="button" onclick="saveInvestmentSettings()">資産運用設定を保存</button>
-   <p class="muted">取り崩し金額は運用資産残高を上限に計算し、年次キャッシュフローと資産推移グラフに反映します。</p>`;
+   <p class="muted">大学費用の自動取り崩しは、大学の授業料・自宅外通学費が発生する年に必要額だけ運用資産を売却します。売却は収入ではなく、運用資産から現金への振替として扱います。残った運用資産は想定利回りで運用を続けます。</p>`;
   }else{
    fields=`<div class="field"><label>項目名</label><input id="catname_${c.id}" placeholder="例：${c.title.replace(/^\\d+\\. /,'')}"></div>
    <div class="field"><label>区分</label><select id="cattype_${c.id}"><option value="expense">支出</option><option value="income">収入</option></select></div>
@@ -199,7 +200,7 @@ function buildCategoryPages(){
   host.appendChild(page);
  });
  renderCategoryEntries();renderInvestmentRegistered();
- if($('invWithdrawMode'))$('invWithdrawMode').value=state.investment.withdrawMode||'none';
+ if($('invWithdrawMode'))$('invWithdrawMode').value=state.investment.withdrawMode||'none';if($('invAutoEducationWithdraw'))$('invAutoEducationWithdraw').checked=state.investment.autoEducationWithdraw!==false;
  toggleWithdrawFields();
 }
 window.toggleWithdrawFields=()=>{
@@ -221,6 +222,7 @@ function renderInvestmentRegistered(){
  el.innerHTML=`<div class="item">
   <div><b>資産運用設定</b><div>想定利回り ${Number(v.returnRate)||0}%／${modeLabels[v.withdrawMode]||'取り崩しなし'}</div>
   <div class="muted">現在の運用資産：${yen(v.initialBalance||0)}・年間積立：${yen(v.annualContribution||0)}</div>
+  <div class="muted">大学費用の自動取り崩し：${v.autoEducationWithdraw!==false?'有効':'無効'}</div>
   ${v.withdrawMode&&v.withdrawMode!=='none'?`<div class="muted">取り崩し開始：${v.withdrawAge}歳・期間：${v.withdrawYears}年${v.withdrawMode==='mixed'?'・一括額：'+yen(v.lumpAmount||0):''}</div>`:''}</div>
   <div></div><div></div><button class="danger" onclick="removeInvestmentSettings()">削除</button>
  </div>`;
@@ -237,7 +239,7 @@ window.removeInvestmentSettings=()=>{
  toggleWithdrawFields();renderInvestmentRegistered();calculate();save();
 };
 window.saveInvestmentSettings=()=>{
- state.investment={initialBalance:manToYen('invInitialBalance'),returnRate:Number($('invReturn').value)||0,annualContribution:manToYen('invContribution'),withdrawMode:$('invWithdrawMode').value,withdrawAge:Number($('invWithdrawAge').value)||65,withdrawYears:Math.max(1,Number($('invWithdrawYears').value)||1),lumpAmount:manToYen('invLumpAmount'),configured:true};
+ state.investment={initialBalance:manToYen('invInitialBalance'),returnRate:Number($('invReturn').value)||0,annualContribution:manToYen('invContribution'),withdrawMode:$('invWithdrawMode').value,withdrawAge:Number($('invWithdrawAge').value)||65,withdrawYears:Math.max(1,Number($('invWithdrawYears').value)||1),lumpAmount:manToYen('invLumpAmount'),autoEducationWithdraw:$('invAutoEducationWithdraw')?.checked!==false,configured:true};
  renderInvestmentRegistered();calculate();save();alert('資産運用設定を保存しました。');
 };
 window.setIncomeOwner=()=>{
@@ -320,7 +322,10 @@ window.removeCategoryEntry=i=>{state.categories.splice(i,1);renderCategoryEntrie
 let graphEnabled=false;
 function calculate(){
  const p=profile(),startAge=Number(p.mainAge)||32,endAge=Number(p.endAge)||90,partner=Number(p.partnerAge)||35;
- const startAssets=state.assets.reduce((s,x)=>s+x.amount,0)+(Number(state.investment?.initialBalance)||0);let balance=startAssets,rows=[];
+ const initialCash=state.assets.reduce((s,x)=>s+x.amount,0);
+ const initialPortfolio=Number(state.investment?.initialBalance)||0;
+ const startAssets=initialCash+initialPortfolio;
+ let balance=startAssets,cashBalance=initialCash,portfolioBalance=initialPortfolio,rows=[];
  let baseIncome={},baseExpense={};
  for(let age=startAge;age<=endAge;age++){
   state.annual.filter(x=>x.age===age).forEach(x=>{(x.type==='income'?baseIncome:baseExpense)[x.name]=x.amount});
@@ -334,6 +339,7 @@ function calculate(){
   state.once.filter(x=>x.age===age).forEach(x=>{if(x.type==='income'){income+=x.amount;incomeDetails.push({name:x.name||'臨時収入',amount:x.amount})}else{expense+=x.amount;expenseDetails.push({name:x.name||'臨時支出',amount:x.amount})}});
   const personAgeFor=(owner)=>owner==='partner'?partner+yrs:owner==='child1'?(Number(p.child1)||4)+yrs:owner==='child2'?(Number(p.child2)||1)+yrs:age;
   const educationBands={'幼稚園':[3,5],'小学校':[6,11],'中学校':[12,14],'公立高校':[15,17],'私立高校':[15,17],'国公立大学':[18,21],'文系私立':[18,21],'理系私立':[18,21]};
+  let universityEducationNeed=0;
   state.categories.forEach(x=>{
    const personAge=personAgeFor(x.owner||'main');
    if(x.category==='education'){
@@ -344,10 +350,11 @@ function calculate(){
       const grade=personAge-lo;
       const tuition=Number(x.yearlyAmounts[grade])||0;
       const away=Number(x.awayAmounts?.[grade])||0;
-      if(tuition){expense+=tuition;expenseDetails.push({name:`${childLabel} ${x.name} ${grade+1}年目の教育費`,amount:tuition})}
-      if(away){expense+=away;expenseDetails.push({name:`${childLabel} ${x.name} ${grade+1}年目・自宅外通学諸経費`,amount:away})}
+      if(tuition){expense+=tuition;expenseDetails.push({name:`${childLabel} ${x.name} ${grade+1}年目の教育費`,amount:tuition});if(['国公立大学','文系私立','理系私立'].includes(x.name))universityEducationNeed+=tuition}
+      if(away){expense+=away;expenseDetails.push({name:`${childLabel} ${x.name} ${grade+1}年目・自宅外通学諸経費`,amount:away});if(['国公立大学','文系私立','理系私立'].includes(x.name))universityEducationNeed+=away}
      }else if(x.amount){
       expense+=x.amount;expenseDetails.push({name:childLabel+' '+x.name,amount:x.amount});
+      if(['国公立大学','文系私立','理系私立'].includes(x.name))universityEducationNeed+=x.amount;
      }
     }
     return;
@@ -371,37 +378,47 @@ function calculate(){
   if(age===Number(p.retireAge)){const v=Number(p.retirePay)||0;income+=v;if(v)incomeDetails.push({name:'あなたの退職金',amount:v})}
   if(partnerAge===Number(p.partnerRetireAge)){const v=Number(p.partnerRetirePay)||0;income+=v;if(v)incomeDetails.push({name:'配偶者の退職金',amount:v})}
   if(age>=Number(p.dcStartAge)&&Number(p.dcPayout)>0&&age===Number(p.dcStartAge)){const v=Number(p.dcPayout);income+=v;incomeDetails.push({name:'確定拠出年金の受取',amount:v})}
-  const inv=state.investment||{},withdrawMode=inv.withdrawMode||'none',withdrawAge=Number(inv.withdrawAge)||65,withdrawYears=Math.max(1,Number(inv.withdrawYears)||1),rate=(age<withdrawAge||withdrawMode==='none'?(Number(inv.returnRate??p.returnRate)||0):0)/100;
+  const inv=state.investment||{},withdrawMode=inv.withdrawMode||'none',withdrawAge=Number(inv.withdrawAge)||65,withdrawYears=Math.max(1,Number(inv.withdrawYears)||1),rate=(Number(inv.returnRate??p.returnRate)||0)/100;
   const openingBalance=balance;
+  const openingCashBalance=cashBalance;
+  const openingPortfolioBalance=portfolioBalance;
   const contribution=Number(inv.annualContribution)||0;
-  const investment=openingBalance*rate;
-  let withdrawal=0;
-  const available=Math.max(0,openingBalance+investment+contribution);
-  if(withdrawMode==='lump'&&age===withdrawAge) withdrawal=available;
+  // 運用益は現金ではなく、運用ポートフォリオ残高に対して計算する。
+  const investment=openingPortfolioBalance*rate;
+  const portfolioBeforeWithdrawal=Math.max(0,openingPortfolioBalance+investment+contribution);
+  // 大学費用は、必要になった年に必要額だけ運用資産を売却する。
+  const educationWithdrawal=inv.autoEducationWithdraw===false?0:Math.min(portfolioBeforeWithdrawal,Math.max(0,universityEducationNeed));
+  let plannedWithdrawal=0;
+  const availableAfterEducation=Math.max(0,portfolioBeforeWithdrawal-educationWithdrawal);
+  if(withdrawMode==='lump'&&age===withdrawAge)plannedWithdrawal=availableAfterEducation;
   if(withdrawMode==='installment'&&age>=withdrawAge&&age<withdrawAge+withdrawYears){
    const remaining=withdrawAge+withdrawYears-age;
-   withdrawal=available/remaining;
+   plannedWithdrawal=availableAfterEducation/remaining;
   }
   if(withdrawMode==='mixed'){
-   if(age===withdrawAge) withdrawal=Math.min(available,Math.max(0,Number(inv.lumpAmount)||0));
+   if(age===withdrawAge)plannedWithdrawal=Math.min(availableAfterEducation,Math.max(0,Number(inv.lumpAmount)||0));
    else if(age>withdrawAge&&age<withdrawAge+withdrawYears){
     const remaining=withdrawAge+withdrawYears-age;
-    withdrawal=available/remaining;
+    plannedWithdrawal=availableAfterEducation/remaining;
    }
   }
-
-  // 通常の年間収支と資産取り崩しを分離する。
-  // 取り崩し額は収入欄には表示するが、総資産残高には二重計上しない。
+  const withdrawal=educationWithdrawal+plannedWithdrawal;
+  const closingPortfolioBalance=Math.max(0,portfolioBeforeWithdrawal-withdrawal);
   const ordinaryIncome=income;
   const ordinaryNet=ordinaryIncome-expense;
-  const displayedIncome=ordinaryIncome+withdrawal;
+  // 売却額は資産間の振替。収入には加算せず、総資産にも二重計上しない。
   const closingBalance=openingBalance+investment+contribution+ordinaryNet;
   balance=Math.max(-1e15,closingBalance);
-  const net=displayedIncome-expense;
+  cashBalance=openingCashBalance+ordinaryNet+withdrawal;
+  portfolioBalance=closingPortfolioBalance;
+  const displayedIncome=ordinaryIncome;
+  const net=ordinaryNet;
   rows.push({
    age,partnerAge,year:(Number((p.startMonth||'2027-01').slice(0,4))+yrs),
    income:displayedIncome,expense,net,balance,investment,contribution,withdrawal,
    openingBalance,ordinaryIncome,ordinaryNet,closingBalance:balance,
+   openingCashBalance,openingPortfolioBalance,cashBalance,portfolioBalance,
+   educationWithdrawal,plannedWithdrawal,universityEducationNeed,
    incomeDetails,expenseDetails
   });
  }
@@ -431,7 +448,11 @@ function showAgeDetail(r){
  <div class="detail-line"><span>年初金融資産</span><b>${yen(r.openingBalance)}</b></div>
  <div class="detail-line"><span>運用益</span><b>${yen(r.investment)}</b></div>
  <div class="detail-line"><span>年間積立額</span><b>${yen(r.contribution)}</b></div>
- <div class="detail-line"><span>年末金融資産</span><b>${yen(r.balance)}</b></div>`;
+ <div class="detail-line"><span>大学費用のための売却</span><b>${yen(r.educationWithdrawal||0)}</b></div>
+ <div class="detail-line"><span>その他の計画取り崩し</span><b>${yen(r.plannedWithdrawal||0)}</b></div>
+ <div class="detail-line"><span>年末の運用資産残高</span><b>${yen(r.portfolioBalance||0)}</b></div>
+ <div class="detail-line"><span>年末の現金等残高</span><b>${yen(r.cashBalance||0)}</b></div>
+ <div class="detail-line"><span>年末金融資産（合計）</span><b>${yen(r.balance)}</b></div>`;
  box.innerHTML=html;
 }
 function escapeHtml(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
