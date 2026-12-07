@@ -178,26 +178,29 @@ function buildCategoryPages(){
    <div class="field"><label>対象者の年齢</label><input id="catage_oneoff" type="number"></div>
    <div class="field"><label>金額（万円）</label><input id="catamount_oneoff" type="number" min="0" step="0.1"></div>`;
   }else if(c.id==='investment'){
-   fields=`<div class="section-heading" style="grid-column:1/-1"><h3>① 基本設定</h3><p class="muted">現在の運用資産と、今後の積立・運用条件を設定します。</p></div>
+   fields=`<div class="section-heading" style="grid-column:1/-1"><h3>① 基本設定</h3></div>
    <div class="field"><label>現在の運用資産額（万円）</label><input id="invInitialBalance" type="number" min="0" step="0.1" value="${(state.investment.initialBalance||0)/10000}"></div>
    <div class="field"><label>想定運用利回り（年間％）</label><input id="invReturn" type="number" step="0.1" value="${state.investment.returnRate??3}"></div>
    <div class="field"><label>毎年の積立額（万円）</label><input id="invContribution" type="number" min="0" step="0.1" value="${(state.investment.annualContribution||0)/10000}"></div>
    <div class="field"><label>生活防衛資金（万円）</label><input id="invCashReserve" type="number" min="0" step="0.1" value="${(state.investment.cashReserve||0)/10000}"></div>
-   <div class="section-heading" style="grid-column:1/-1"><h3>② 大学費用の取り崩し</h3><p class="muted">教育費の設定に入力した大学の授業料・自宅外通学費に合わせて、必要になった年に必要額だけ運用資産から自動で取り崩します。チェック操作は不要です。売却後に残った運用資産は、そのまま運用を継続します。</p></div>
-   <div class="section-heading" style="grid-column:1/-1"><h3>③ 目的別の取り崩し計画</h3><p class="muted">老人ホーム・介護費用など、使い道と開始年齢を決めた取り崩しを登録します。目的別支出は運用資産を優先し、不足時のみ生活防衛資金を超える現金を使用します。</p><div id="withdrawalPlanList"></div></div>
+   <div class="field" style="grid-column:1/-1"><button type="button" onclick="saveInvestmentSettings()">基本設定を保存</button></div>
+   <div class="registered-subsection" style="grid-column:1/-1"><h4>基本設定の登録済み項目</h4><div id="investmentBasicRegistered"></div></div>
+   <div class="section-heading" style="grid-column:1/-1"><h3>② 目的別の取り崩し計画</h3></div>
    <div class="field"><label>取り崩し目的</label><input id="wpName" placeholder="例：老人ホーム・介護費用"></div>
    <div class="field"><label>対象者</label><select id="wpOwner"><option value="main">世帯主</option><option value="partner">配偶者</option><option value="child1">第1子</option><option value="child2">第2子</option></select></div>
    <div class="field"><label>開始年齢（対象者）</label><input id="wpStart" type="number" value="85"></div>
    <div class="field"><label>終了年齢（継続の場合）</label><input id="wpEnd" type="number" value="100"></div>
    <div class="field"><label>取り崩し方法</label><select id="wpMode"><option value="lump">一括</option><option value="yearly">毎年</option><option value="monthly">毎月</option></select></div>
    <div class="field"><label>金額（万円）</label><input id="wpAmount" type="number" min="0" step="0.1"></div>
-   <div class="field"><button type="button" onclick="addWithdrawalPlan()">取り崩し計画を追加</button></div>
-   <div class="section-heading" style="grid-column:1/-1"><h3>④ その他の取り崩し設定</h3><p class="muted">大学費用・目的別計画とは別に、老後などの取り崩しを設定する場合に使用します。</p></div>
+   <div class="field" style="grid-column:1/-1"><button type="button" onclick="addWithdrawalPlan()">取り崩し計画を追加</button></div>
+   <div class="registered-subsection" style="grid-column:1/-1"><h4>目的別の取り崩し計画一覧</h4><div id="withdrawalPlanList"></div></div>
+   <div class="section-heading" style="grid-column:1/-1"><h3>③ その他の取り崩し設定</h3></div>
    <div class="field"><label>取り崩し方法</label><select id="invWithdrawMode" onchange="toggleWithdrawFields()"><option value="none">取り崩さない</option><option value="lump">① 一括で全額取り崩す</option><option value="installment">② 毎年分割して取り崩す</option><option value="mixed">③ 一部を一括、残りを分割</option></select></div>
    <div class="field" id="invAgeField"><label>取り崩し開始年齢（世帯主）</label><input id="invWithdrawAge" type="number" value="${state.investment.withdrawAge||65}"></div>
    <div class="field withdraw-field" id="invLumpField"><label>一括取り崩し額（万円）</label><input id="invLumpAmount" type="number" min="0" step="0.1" value="${(state.investment.lumpAmount||0)/10000}"></div>
    <div class="field withdraw-field" id="invYearsField"><label>分割取り崩し年数</label><input id="invWithdrawYears" type="number" min="1" value="${state.investment.withdrawYears||20}"></div>
-   <div class="field" style="grid-column:1/-1"><button type="button" onclick="saveInvestmentSettings()">資産運用設定を保存</button></div>`;
+   <div class="field" style="grid-column:1/-1"><button type="button" onclick="saveInvestmentSettings()">その他の取り崩し設定を保存</button></div>
+   <div class="registered-subsection" style="grid-column:1/-1"><h4>その他の取り崩し設定一覧</h4><div id="investmentOtherRegistered"></div></div>`;
   }else{
    fields=`<div class="field"><label>項目名</label><input id="catname_${c.id}" placeholder="例：${c.title.replace(/^\\d+\\. /,'')}"></div>
    <div class="field"><label>区分</label><select id="cattype_${c.id}"><option value="expense">支出</option><option value="income">収入</option></select></div>
@@ -207,7 +210,7 @@ function buildCategoryPages(){
    ${c.id==='living'?`<div class="field"><label>物価上昇率（年間％）</label><input id="catinflation_${c.id}" type="number" step="0.1" value="0"></div>`:''}`;
   }
   page.innerHTML=`<div class="panel"><h2>${c.title}</h2><p class="muted">${c.desc}</p><div class="grid2">${fields}</div>${['investment'].includes(c.id)?'':`<button onclick="addCategoryEntry('${c.id}')">このカテゴリーに追加</button>`}</div>
-  <div class="panel"><h2>登録済み項目</h2><div id="catentries_${c.id}"></div></div>`;
+  ${c.id==='investment'?'':`<div class="panel"><h2>登録済み項目</h2><div id="catentries_${c.id}"></div></div>`}`;
   host.appendChild(page);
  });
  renderCategoryEntries();renderInvestmentRegistered();renderWithdrawalPlans();
@@ -240,21 +243,11 @@ function renderWithdrawalPlans(){
  el.innerHTML=plans.length?plans.map((p,i)=>`<div class="item"><div><b>${escapeHtml(p.name)}</b><div class="muted">${({main:'世帯主',partner:'配偶者',child1:'第1子',child2:'第2子'}[p.owner]||'世帯主')}・${p.start}歳${p.mode==='lump'?'に一括':`〜${p.end}歳・${p.mode==='monthly'?'毎月':'毎年'}`}・${yen(p.amount)}${p.mode==='monthly'?'／月':p.mode==='yearly'?'／年':''}</div></div><button class="danger" onclick="removeWithdrawalPlan(${i})">削除</button></div>`).join(''):'<div class="empty">取り崩し計画はまだありません。</div>';
 }
 function renderInvestmentRegistered(){
- const el=$('catentries_investment');if(!el)return;
  const v=state.investment||{};
- const configured=!!v.configured;
- if(!configured){
-  el.innerHTML='<div class="empty">資産運用の設定はまだ登録されていません。</div>';
-  return;
- }
+ const basic=$('investmentBasicRegistered'),other=$('investmentOtherRegistered');
  const modeLabels={none:'取り崩さない',lump:'一括で全額取り崩す',installment:'毎年分割して取り崩す',mixed:'一部一括＋残り分割'};
- el.innerHTML=`<div class="item">
-  <div><b>資産運用設定</b><div>想定利回り ${Number(v.returnRate)||0}%／${modeLabels[v.withdrawMode]||'取り崩しなし'}</div>
-  <div class="muted">現在の運用資産：${yen(v.initialBalance||0)}・年間積立：${yen(v.annualContribution||0)}</div>
-  <div class="muted">大学費用：必要額に合わせて自動取り崩し</div>
-  ${v.withdrawMode&&v.withdrawMode!=='none'?`<div class="muted">取り崩し開始：${v.withdrawAge}歳・期間：${v.withdrawYears}年${v.withdrawMode==='mixed'?'・一括額：'+yen(v.lumpAmount||0):''}</div>`:''}</div>
-  <div></div><div></div><button class="danger" onclick="removeInvestmentSettings()">削除</button>
- </div>`;
+ if(basic)basic.innerHTML=v.configured?`<div class="item"><div><b>基本設定</b><div>運用資産：${yen(v.initialBalance||0)}／想定利回り：${Number(v.returnRate)||0}%</div><div class="muted">年間積立：${yen(v.annualContribution||0)}／生活防衛資金：${yen(v.cashReserve||0)}</div></div><button class="danger" onclick="removeInvestmentSettings()">削除</button></div>`:'<div class="empty">基本設定はまだ登録されていません。</div>';
+ if(other)other.innerHTML=v.configured?`<div class="item"><div><b>${modeLabels[v.withdrawMode]||'取り崩さない'}</b>${v.withdrawMode&&v.withdrawMode!=='none'?`<div class="muted">開始年齢：${v.withdrawAge}歳／分割期間：${v.withdrawYears}年${v.withdrawMode==='mixed'?'／一括額：'+yen(v.lumpAmount||0):''}</div>`:''}</div></div>`:'<div class="empty">その他の取り崩し設定はまだ保存されていません。</div>';
 }
 window.removeInvestmentSettings=()=>{
  if(!confirm('資産運用の登録済み設定を削除しますか？'))return;
@@ -269,7 +262,7 @@ window.removeInvestmentSettings=()=>{
 };
 window.saveInvestmentSettings=()=>{
  state.investment={initialBalance:manToYen('invInitialBalance'),returnRate:Number($('invReturn').value)||0,annualContribution:manToYen('invContribution'),withdrawMode:$('invWithdrawMode').value,withdrawAge:Number($('invWithdrawAge').value)||65,withdrawYears:Math.max(1,Number($('invWithdrawYears').value)||1),lumpAmount:manToYen('invLumpAmount'),cashReserve:manToYen('invCashReserve'),withdrawalPlans:state.investment?.withdrawalPlans||[],configured:true};
- renderInvestmentRegistered();renderWithdrawalPlans();renderWithdrawalPlans();calculate();save();alert('資産運用設定を保存しました。');
+ renderInvestmentRegistered();renderWithdrawalPlans();calculate();save();alert('資産運用設定を保存しました。');
 };
 window.setIncomeOwner=()=>{
  const owner=$('catowner_income')?.value||'main';
