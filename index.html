@@ -56,7 +56,7 @@ table{width:100%;border-collapse:collapse;font-size:12px;white-space:nowrap}th,t
    <div class="chart-scroll" aria-label="グラフは左右にスクロールできます">
     <svg id="chart" class="chart" viewBox="0 0 1800 480" role="img" aria-label="ライフプラン推移グラフ"></svg>
    </div>
-   <div class="legend"><span><i class="dot" style="background:#269B72"></i>世帯主給与</span><span><i class="dot" style="background:#A5BE45"></i>配偶者給与</span><span><i class="dot" style="background:#8DBF70"></i>児童手当（2人分）</span><span><i class="dot" style="background:#62B5E5"></i>世帯主年金</span><span><i class="dot" style="background:#8AD8E8"></i>配偶者年金</span><span><i class="dot" style="background:#9AA59D"></i>その他収入</span><span><i class="dot" style="background:#F2C94C"></i>教育費</span><span><i class="dot" style="background:#F4B8C8"></i>自動車購入費</span><span><i class="dot" style="background:#B98252"></i>住まいの費用</span><span><i class="dot" style="background:#E98532"></i>日常生活費</span><span><i class="dot" style="background:#C85C85"></i>保険</span><span><i class="dot" style="background:#9AA59D"></i>その他支出</span><span><i class="dot" style="background:#4b83b8"></i>総資産残高</span><span><i class="dot" style="background:#2f9b8f"></i>運用資産残高</span></div>
+   <div class="legend"><span><i class="dot" style="background:#269B72"></i>世帯主給与</span><span><i class="dot" style="background:#A5BE45"></i>配偶者給与</span><span><i class="dot" style="background:#8DBF70"></i>児童手当（2人分）</span><span><i class="dot" style="background:#62B5E5"></i>世帯主年金</span><span><i class="dot" style="background:#8AD8E8"></i>配偶者年金</span><span><i class="dot" style="background:#9AA59D"></i>その他収入</span><span><i class="dot" style="background:#F2C94C"></i>教育費</span><span><i class="dot" style="background:#F4B8C8"></i>自動車購入費</span><span><i class="dot" style="background:#B98252"></i>住まいの費用</span><span><i class="dot" style="background:#E98532"></i>日常生活費</span><span><i class="dot" style="background:#C85C85"></i>保険</span><span><i class="dot" style="background:#9AA59D"></i>その他支出</span><span><i class="dot" style="background:#EF4444"></i>総資産残高</span><span><i class="dot" style="background:#2855A6"></i>運用資産残高</span></div>
    <div id="ageDetail" class="notice" style="margin-top:14px"><b>年齢別の詳細</b><div class="muted">グラフ上の年齢または年齢別シミュレーションの行をタップすると、収入・支出・資産の内訳を確認できます。</div></div>
    <p class="muted">※入力された条件による概算です。税金・社会保険料・運用商品の価格変動などは、設定した金額や率に基づく簡易計算です。</p>
   </div>
@@ -595,8 +595,8 @@ function drawChart(rows,hasAssets){
    expenseCumulative+=amount;
   });
  });
- s+=`<polyline points="${rows.map((r,i)=>`${x(i)},${yAsset(Number(r.closingBalance??r.balance)||0)}`).join(' ')}" fill="none" stroke="#4b83b8" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>`;
- s+=`<polyline points="${rows.map((r,i)=>`${x(i)},${yAsset(Number(r.portfolioBalance)||0)}`).join(' ')}" fill="none" stroke="#2f9b8f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="8 5"/>`;
+ s+=`<polyline points="${rows.map((r,i)=>`${x(i)},${yAsset(Number(r.closingBalance??r.balance)||0)}`).join(' ')}" fill="none" stroke="#EF4444" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>`;
+ s+=`<polyline points="${rows.map((r,i)=>`${x(i)},${yAsset(Number(r.portfolioBalance)||0)}`).join(' ')}" fill="none" stroke="#2855A6" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="8 5"/>`;
  rows.forEach((r,i)=>{
   if(i===0||i===rows.length-1||i%Math.max(1,Math.ceil(rows.length/12))===0){
    const val=Number(r.closingBalance??r.balance)||0,yy=yAsset(val);
