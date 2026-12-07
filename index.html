@@ -360,6 +360,10 @@ function calculate(){
  const startAssets=initialCash+initialPortfolio;
  let balance=startAssets,cashBalance=initialCash,portfolioBalance=initialPortfolio,rows=[];
  let baseIncome={},baseExpense={};
+ const expenseCategoryColorKey=(category,name)=>{
+  const byCategory={education:'education',car:'car',housing:'housing',living:'living',insurance:'insurance'};
+  return byCategory[category]||expenseColorKey(name);
+ };
  const expenseColorKey=(name)=>{
   const n=String(name||'');
   if(/教育|学費|学校|大学|塾|習い事/.test(n))return 'education';
@@ -392,10 +396,10 @@ function calculate(){
       const grade=personAge-lo;
       const tuition=Number(x.yearlyAmounts[grade])||0;
       const away=Number(x.awayAmounts?.[grade])||0;
-      if(tuition){expense+=tuition;expenseDetails.push({name:`${childLabel} ${x.name} ${grade+1}年目の教育費`,amount:tuition});if(['国公立大学','文系私立','理系私立'].includes(x.name))universityEducationNeed+=tuition}
-      if(away){expense+=away;expenseDetails.push({name:`${childLabel} ${x.name} ${grade+1}年目・自宅外通学諸経費`,amount:away});if(['国公立大学','文系私立','理系私立'].includes(x.name))universityEducationNeed+=away}
+      if(tuition){expense+=tuition;expenseDetails.push({name:`${childLabel} ${x.name} ${grade+1}年目の教育費`,amount:tuition,colorKey:'education'});if(['国公立大学','文系私立','理系私立'].includes(x.name))universityEducationNeed+=tuition}
+      if(away){expense+=away;expenseDetails.push({name:`${childLabel} ${x.name} ${grade+1}年目・自宅外通学諸経費`,amount:away,colorKey:'education'});if(['国公立大学','文系私立','理系私立'].includes(x.name))universityEducationNeed+=away}
      }else if(x.amount){
-      expense+=x.amount;expenseDetails.push({name:childLabel+' '+x.name,amount:x.amount});
+      expense+=x.amount;expenseDetails.push({name:childLabel+' '+x.name,amount:x.amount,colorKey:'education'});
       if(['国公立大学','文系私立','理系私立'].includes(x.name))universityEducationNeed+=x.amount;
      }
     }
@@ -414,7 +418,7 @@ function calculate(){
    let v=x.amount;
    if(x.category==='income') v*=Math.pow(1+(Number(x.salaryGrowth)||0)/100,yearsInCategory);
    if(x.category==='living') v*=Math.pow(1+(Number(x.inflationRate)||0)/100,yearsInCategory);
-   if(x.type==='income'){income+=v;incomeDetails.push({name:x.name||'収入',amount:v,colorKey:x.category==='income'?(x.owner==='partner'?'partnerSalary':'mainSalary'):(/児童手当/.test(x.name||'')?'childAllowance':'other')})}else{expense+=v;expenseDetails.push({name:x.name||'支出',amount:v})}
+   if(x.type==='income'){income+=v;incomeDetails.push({name:x.name||'収入',amount:v,colorKey:x.category==='income'?(x.owner==='partner'?'partnerSalary':'mainSalary'):(/児童手当/.test(x.name||'')?'childAllowance':'other')})}else{expense+=v;expenseDetails.push({name:x.name||'支出',amount:v,colorKey:expenseCategoryColorKey(x.category,x.name)})}
   });
   const partnerAge=partner+yrs;
   const planAgeFor=owner=>owner==='partner'?partnerAge:owner==='child1'?(Number(p.child1)||4)+yrs:owner==='child2'?(Number(p.child2)||1)+yrs:age;
