@@ -196,7 +196,7 @@ function buildCategoryPages(){
    <div class="field"><label>生活防衛資金（万円）</label><input id="invCashReserve" type="number" min="0" step="0.1" value="${(state.investment.cashReserve||0)/10000}"></div>
    <div class="field" style="grid-column:1/-1"><button type="button" onclick="saveInvestmentSettings()">基本設定を保存</button></div>
    <div class="registered-subsection" style="grid-column:1/-1"><h4>基本設定の登録済み項目</h4><div id="investmentBasicRegistered"></div></div>
-   <div class="section-heading" style="grid-column:1/-1"><h3>② 目的別の取り崩し計画</h3></div>
+   <div class="section-heading" style="grid-column:1/-1"><h3>② 目的別の取り崩し計画</h3><p class="muted">目的別支出は運用資産からのみ取り崩します。運用資産が不足しても現金からは補填せず、不足額として表示します。</p></div>
    <div class="field"><label>取り崩し目的</label><input id="wpName" placeholder="例：老人ホーム・介護費用"></div>
    <div class="field"><label>対象者</label><select id="wpOwner"><option value="main">世帯主</option><option value="partner">配偶者</option><option value="child1">第1子</option><option value="child2">第2子</option></select></div>
    <div class="field"><label>開始年齢（対象者）</label><input id="wpStart" type="number" value="85"></div>
@@ -455,8 +455,9 @@ function calculate(){
   const purposePortfolioWithdrawal=Math.min(Math.max(0,portfolioBeforeWithdrawal-educationWithdrawal),purposeNeed);
   const reserve=Math.max(0,Number(inv.cashReserve)||0);
   const cashAvailable=Math.max(0,openingCashBalance-reserve);
-  const purposeCashWithdrawal=Math.min(cashAvailable,Math.max(0,purposeNeed-purposePortfolioWithdrawal));
-  const purposeShortfall=Math.max(0,purposeNeed-purposePortfolioWithdrawal-purposeCashWithdrawal);
+  // 目的別支出は運用資産のみから捻出し、現金からの補填は行わない。
+  const purposeCashWithdrawal=0;
+  const purposeShortfall=Math.max(0,purposeNeed-purposePortfolioWithdrawal);
   let plannedWithdrawal=0;
   const availableAfterEducation=Math.max(0,portfolioBeforeWithdrawal-educationWithdrawal);
   if(withdrawMode==='fixed'&&age>=withdrawAge){
@@ -514,9 +515,8 @@ function showAgeDetail(r){
  </div>
  <div class="detail-line"><span>年間収入（取り崩し含む）</span><b>${yen(r.income)}</b></div>
  <div class="detail-line"><span>年間支出</span><b>${yen(r.expense)}</b></div>
- <div class="detail-line"><span>目的別取り崩し（投資資産）</span><b>${yen(r.purposePortfolioWithdrawal||0)}</b></div>
- <div class="detail-line"><span>目的別取り崩し（防衛資金超の現金）</span><b>${yen(r.purposeCashWithdrawal||0)}</b></div>
- <div class="detail-line"><span>目的別資金不足</span><b>${yen(r.purposeShortfall||0)}</b></div>
+ <div class="detail-line"><span>目的別取り崩し（運用資産）</span><b>${yen(r.purposePortfolioWithdrawal||0)}</b></div>
+ <div class="detail-line"><span>目的別資金不足（運用資産不足）</span><b>${yen(r.purposeShortfall||0)}</b></div>
  <div class="detail-line"><span>年間収支</span><b>${yen(r.net)}</b></div>
  <div class="detail-line"><span>年初金融資産</span><b>${yen(r.openingBalance)}</b></div>
  <div class="detail-line"><span>運用益</span><b>${yen(r.investment)}</b></div>
