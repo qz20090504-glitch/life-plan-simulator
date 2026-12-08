@@ -79,7 +79,7 @@ table{width:100%;border-collapse:collapse;font-size:12px;white-space:nowrap}th,t
 const $=id=>document.getElementById(id);
 const yen=n=>Number.isFinite(n)?Math.round(n).toLocaleString('ja-JP')+'円':'--';
 const num=id=>Number($(id).value)||0;
-const state={annual:[],recurring:[],once:[],assets:[],currentCash:0,categories:[],investment:{initialBalance:0,returnRate:3,annualContribution:0,withdrawMode:'none',withdrawAge:65,withdrawYears:20,lumpAmount:0,withdrawalPlans:[],cashReserve:0},results:[]};
+const state={annual:[],recurring:[],once:[],assets:[],currentCash:0,categories:[],investment:{initialBalance:0,returnRate:3,annualContribution:0,withdrawMode:'none',withdrawAge:65,withdrawYears:35,lumpAmount:0,fixedAmount:1200000,withdrawInflation:0,withdrawRate:4,withdrawalPlans:[],cashReserve:0},results:[]};
 const inputIds=['startMonth','mainAge','partnerAge','endAge','child1','child2','returnRate','investStart','investEnd','returnTiming','retireAge','partnerRetireAge','retirePay','partnerRetirePay','pensionAge','pensionAmount','partnerPensionAge','partnerPensionAmount','dcBalance','dcContribution','dcStartAge','dcPayout'];
 function profile(){let p={};inputIds.forEach(id=>{const el=$(id);if(el)p[id]=el.value});return p}
 function applyProfile(p){inputIds.forEach(id=>{const el=$(id);if(el&&p[id]!==undefined)el.value=p[id]})}
@@ -205,13 +205,15 @@ function buildCategoryPages(){
    <div class="field"><label>金額（万円）</label><input id="wpAmount" type="number" min="0" step="0.1"></div>
    <div class="field" style="grid-column:1/-1"><button type="button" onclick="addWithdrawalPlan()">取り崩し計画を追加</button></div>
    <div class="registered-subsection" style="grid-column:1/-1"><h4>目的別の取り崩し計画一覧</h4><div id="withdrawalPlanList"></div></div>
-   <div class="section-heading" style="grid-column:1/-1"><h3>③ その他の取り崩し設定</h3></div>
-   <div class="field"><label>取り崩し方法</label><select id="invWithdrawMode" onchange="toggleWithdrawFields()"><option value="none">取り崩さない</option><option value="lump">① 一括で全額取り崩す</option><option value="installment">② 毎年分割して取り崩す</option><option value="mixed">③ 一部を一括、残りを分割</option></select></div>
-   <div class="field" id="invAgeField"><label>取り崩し開始年齢（世帯主）</label><input id="invWithdrawAge" type="number" value="${state.investment.withdrawAge||65}"></div>
-   <div class="field withdraw-field" id="invLumpField"><label>一括取り崩し額（万円）</label><input id="invLumpAmount" type="number" min="0" step="0.1" value="${(state.investment.lumpAmount||0)/10000}"></div>
-   <div class="field withdraw-field" id="invYearsField"><label>分割取り崩し年数</label><input id="invWithdrawYears" type="number" min="1" value="${state.investment.withdrawYears||20}"></div>
-   <div class="field" style="grid-column:1/-1"><button type="button" onclick="saveInvestmentSettings()">その他の取り崩し設定を保存</button></div>
-   <div class="registered-subsection" style="grid-column:1/-1"><h4>その他の取り崩し設定一覧</h4><div id="investmentOtherRegistered"></div></div>`;
+   <div class="section-heading" style="grid-column:1/-1"><h3>③ 生活費補填のための取り崩し設定</h3><p class="muted">目的別の取り崩しとは別に、老後の生活費を補う方法を1つ選びます。</p></div>
+   <div class="field"><label>取り崩し方法</label><select id="invWithdrawMode" onchange="toggleWithdrawFields()"><option value="none">取り崩さない</option><option value="fixed">① 定額取り崩し</option><option value="installment">② 期間指定で均等分割</option><option value="rate">③ 定率取り崩し</option></select></div>
+   <div class="field"><label>開始年齢（世帯主）</label><input id="invWithdrawAge" type="number" min="1" value="${state.investment.withdrawAge||65}"></div>
+   <div class="field withdraw-field" id="invFixedAmountField"><label>年間取り崩し額（万円）</label><input id="invFixedAmount" type="number" min="0" step="0.1" value="${(state.investment.fixedAmount||1200000)/10000}"></div>
+   <div class="field withdraw-field" id="invInflationField"><label>毎年の取り崩し額増加率（％）</label><input id="invInflation" type="number" min="0" step="0.1" value="${state.investment.withdrawInflation||0}"><small class="muted">0%なら毎年同額です。</small></div>
+   <div class="field withdraw-field" id="invYearsField"><label>取り崩し期間（年）</label><input id="invWithdrawYears" type="number" min="1" value="${state.investment.withdrawYears||35}"></div>
+   <div class="field withdraw-field" id="invRateField"><label>毎年の取り崩し率（％）</label><input id="invWithdrawRate" type="number" min="0" max="100" step="0.1" value="${state.investment.withdrawRate||4}"></div>
+   <div class="field" style="grid-column:1/-1"><button type="button" onclick="saveInvestmentSettings()">生活費補填の取り崩し設定を保存</button></div>
+   <div class="registered-subsection" style="grid-column:1/-1"><h4>生活費補填の取り崩し設定一覧</h4><div id="investmentOtherRegistered"></div></div>`;
   }else{
    fields=`<div class="field"><label>項目名</label><input id="catname_${c.id}" placeholder="例：${c.title.replace(/^\\d+\\. /,'')}"></div>
    <div class="field"><label>区分</label><select id="cattype_${c.id}"><option value="expense">支出</option><option value="income">収入</option></select></div>
@@ -225,15 +227,18 @@ function buildCategoryPages(){
   host.appendChild(page);
  });
  renderCategoryEntries();renderInvestmentRegistered();renderWithdrawalPlans();
- if($('invWithdrawMode'))$('invWithdrawMode').value=state.investment.withdrawMode||'none';
+ if($('invWithdrawMode'))$('invWithdrawMode').value=['none','fixed','installment','rate'].includes(state.investment.withdrawMode)?state.investment.withdrawMode:'none';
+ if($('invFixedAmount'))$('invFixedAmount').value=(state.investment.fixedAmount||1200000)/10000;
+ if($('invInflation'))$('invInflation').value=state.investment.withdrawInflation||0;
+ if($('invWithdrawRate'))$('invWithdrawRate').value=state.investment.withdrawRate||4;
  toggleWithdrawFields();
 }
 window.toggleWithdrawFields=()=>{
  const mode=$('invWithdrawMode')?.value||'none';
- const show=mode!=='none';
- ['invAgeField','invYearsField','invLumpField'].forEach(id=>{const el=$(id);if(el)el.style.display=show?'':'none'});
- if($('invLumpField'))$('invLumpField').style.display=mode==='mixed'?'':'none';
- if($('invYearsField'))$('invYearsField').style.display=(mode==='installment'||mode==='mixed')?'':'none';
+ ['invFixedAmountField','invInflationField','invYearsField','invRateField'].forEach(id=>{const el=$(id);if(el)el.style.display='none'});
+ if(mode==='fixed'){['invFixedAmountField','invInflationField'].forEach(id=>$(id).style.display='')}
+ if(mode==='installment')$('invYearsField').style.display='';
+ if(mode==='rate')$('invRateField').style.display='';
 };
 
 window.addWithdrawalPlan=()=>{
@@ -256,23 +261,28 @@ function renderWithdrawalPlans(){
 function renderInvestmentRegistered(){
  const v=state.investment||{};
  const basic=$('investmentBasicRegistered'),other=$('investmentOtherRegistered');
- const modeLabels={none:'取り崩さない',lump:'一括で全額取り崩す',installment:'毎年分割して取り崩す',mixed:'一部一括＋残り分割'};
+ const labels={none:'取り崩さない',fixed:'定額取り崩し',installment:'期間指定で均等分割',rate:'定率取り崩し'};
+ let detail='';
+ if(v.withdrawMode==='fixed')detail=`開始：${v.withdrawAge}歳／初年度：${yen(v.fixedAmount||0)}／毎年増加率：${Number(v.withdrawInflation)||0}%`;
+ if(v.withdrawMode==='installment')detail=`開始：${v.withdrawAge}歳／期間：${v.withdrawYears}年間`;
+ if(v.withdrawMode==='rate')detail=`開始：${v.withdrawAge}歳／毎年：${Number(v.withdrawRate)||4}%`;
  if(basic)basic.innerHTML=v.configured?`<div class="item"><div><b>基本設定</b><div>運用資産：${yen(v.initialBalance||0)}／想定利回り：${Number(v.returnRate)||0}%</div><div class="muted">年間積立：${yen(v.annualContribution||0)}／生活防衛資金：${yen(v.cashReserve||0)}</div></div><button class="danger" onclick="removeInvestmentSettings()">削除</button></div>`:'<div class="empty">基本設定はまだ登録されていません。</div>';
- if(other)other.innerHTML=v.configured?`<div class="item"><div><b>${modeLabels[v.withdrawMode]||'取り崩さない'}</b>${v.withdrawMode&&v.withdrawMode!=='none'?`<div class="muted">開始年齢：${v.withdrawAge}歳／分割期間：${v.withdrawYears}年${v.withdrawMode==='mixed'?'／一括額：'+yen(v.lumpAmount||0):''}</div>`:''}</div></div>`:'<div class="empty">その他の取り崩し設定はまだ保存されていません。</div>';
+ if(other)other.innerHTML=v.configured?`<div class="item"><div><b>${labels[v.withdrawMode]||'取り崩さない'}</b>${detail?`<div class="muted">${detail}</div>`:''}</div></div>`:'<div class="empty">生活費補填の取り崩し設定はまだ保存されていません。</div>';
 }
 window.removeInvestmentSettings=()=>{
  if(!confirm('資産運用の登録済み設定を削除しますか？'))return;
- state.investment={initialBalance:0,returnRate:3,annualContribution:0,withdrawMode:'none',withdrawAge:65,withdrawYears:20,lumpAmount:0,configured:false};
- const ids=['invInitialBalance','invContribution','invLumpAmount'];
+ state.investment={initialBalance:0,returnRate:3,annualContribution:0,withdrawMode:'none',withdrawAge:65,withdrawYears:35,lumpAmount:0,fixedAmount:1200000,withdrawInflation:0,withdrawRate:4,configured:false};
+ const ids=['invInitialBalance','invContribution','invFixedAmount'];
  ids.forEach(id=>{if($(id))$(id).value=0});
  if($('invReturn'))$('invReturn').value=3;
  if($('invWithdrawMode'))$('invWithdrawMode').value='none';
  if($('invWithdrawAge'))$('invWithdrawAge').value=65;
- if($('invWithdrawYears'))$('invWithdrawYears').value=20;
+ if($('invWithdrawYears'))$('invWithdrawYears').value=35;
+ if($('invInflation'))$('invInflation').value=0;if($('invWithdrawRate'))$('invWithdrawRate').value=4;
  toggleWithdrawFields();renderInvestmentRegistered();renderWithdrawalPlans();renderCurrentCash();calculate();save();
 };
 window.saveInvestmentSettings=()=>{
- state.investment={initialBalance:manToYen('invInitialBalance'),returnRate:Number($('invReturn').value)||0,annualContribution:manToYen('invContribution'),withdrawMode:$('invWithdrawMode').value,withdrawAge:Number($('invWithdrawAge').value)||65,withdrawYears:Math.max(1,Number($('invWithdrawYears').value)||1),lumpAmount:manToYen('invLumpAmount'),cashReserve:manToYen('invCashReserve'),withdrawalPlans:state.investment?.withdrawalPlans||[],configured:true};
+ state.investment={...state.investment,initialBalance:manToYen('invInitialBalance'),returnRate:Number($('invReturn').value)||0,annualContribution:manToYen('invContribution'),withdrawMode:$('invWithdrawMode').value,withdrawAge:Number($('invWithdrawAge').value)||65,withdrawYears:Math.max(1,Number($('invWithdrawYears').value)||1),fixedAmount:manToYen('invFixedAmount'),withdrawInflation:Math.max(0,Number($('invInflation').value)||0),withdrawRate:Math.max(0,Number($('invWithdrawRate').value)||0),cashReserve:manToYen('invCashReserve'),withdrawalPlans:state.investment?.withdrawalPlans||[],configured:true};
  renderInvestmentRegistered();renderWithdrawalPlans();calculate();save();alert('資産運用設定を保存しました。');
 };
 window.setIncomeOwner=()=>{
@@ -449,17 +459,16 @@ function calculate(){
   const purposeShortfall=Math.max(0,purposeNeed-purposePortfolioWithdrawal-purposeCashWithdrawal);
   let plannedWithdrawal=0;
   const availableAfterEducation=Math.max(0,portfolioBeforeWithdrawal-educationWithdrawal);
-  if(withdrawMode==='lump'&&age===withdrawAge)plannedWithdrawal=availableAfterEducation;
+  if(withdrawMode==='fixed'&&age>=withdrawAge){
+   const elapsed=age-withdrawAge;
+   plannedWithdrawal=Math.min(availableAfterEducation,Math.max(0,Number(inv.fixedAmount)||0)*Math.pow(1+Math.max(0,Number(inv.withdrawInflation)||0)/100,elapsed));
+  }
   if(withdrawMode==='installment'&&age>=withdrawAge&&age<withdrawAge+withdrawYears){
    const remaining=withdrawAge+withdrawYears-age;
    plannedWithdrawal=availableAfterEducation/remaining;
   }
-  if(withdrawMode==='mixed'){
-   if(age===withdrawAge)plannedWithdrawal=Math.min(availableAfterEducation,Math.max(0,Number(inv.lumpAmount)||0));
-   else if(age>withdrawAge&&age<withdrawAge+withdrawYears){
-    const remaining=withdrawAge+withdrawYears-age;
-    plannedWithdrawal=availableAfterEducation/remaining;
-   }
+  if(withdrawMode==='rate'&&age>=withdrawAge){
+   plannedWithdrawal=availableAfterEducation*Math.min(1,Math.max(0,Number(inv.withdrawRate)||0)/100);
   }
   const withdrawal=educationWithdrawal+purposePortfolioWithdrawal+plannedWithdrawal;
   const closingPortfolioBalance=Math.max(0,portfolioBeforeWithdrawal-withdrawal);
