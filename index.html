@@ -353,7 +353,7 @@ window.saveDCSettings=()=>{
  if(payoutStartAge<60||payoutStartAge>75){alert('受取開始年齢は60〜75歳の範囲で入力してください。');return}
  if(payoutMode==='mixed'&&lumpPercent>100){alert('一時金割合を確認してください。');return}
  state.dc={asOf,balance,returnRate:Number($('dcReturn')?.value)||0,contributionStartAge,contributionEndAge,monthlyContribution,payoutMode,payoutStartAge,annuityYears,lumpPercent,serviceYears};
- renderDCForecast();graphEnabled=true;calculate();save();
+ renderDCForecast();renderCategoryEntries();graphEnabled=true;calculate();save();
 };
 function estimateIncomeTax(taxable){
  const brackets=[[1950000,.05,0],[3300000,.10,97500],[6950000,.20,427500],[9000000,.23,636000],[18000000,.33,1536000],[40000000,.40,2796000],[Infinity,.45,4796000]];
@@ -442,6 +442,12 @@ function renderCategoryEntries(){
  categoryDefs.forEach(c=>{
   if(c.id==='investment')return;
   const el=$('catentries_'+c.id);if(!el)return;
+  if(c.id==='dc'){
+   const d=state.dc||{};
+   const hasSettings=Number(d.balance)>0||Number(d.monthlyContribution)>0||Number(d.returnRate)>0||d.asOf||d.payoutStartAge;
+   el.innerHTML=hasSettings?`<div class="item"><div><b>確定拠出年金</b><div class="muted">評価年月：${escapeHtml(d.asOf||'未設定')}・想定利回り：${Number(d.returnRate)||0}%/年</div><div>現在残高：${yen((Number(d.balance)||0)*10000)}<br>掛金：${yen((Number(d.monthlyContribution)||0)*10000)}／月（${Number(d.contributionStartAge)||'-'}〜${Number(d.contributionEndAge)||'-'}歳）<br>受取：${d.payoutMode==='annuity'?'年金':d.payoutMode==='mixed'?'併用':'一時金'}・${Number(d.payoutStartAge)||60}歳開始</div></div><span class="muted">保存済み</span></div>`:'<div class="empty">確定拠出年金の設定はまだ登録されていません。「設定を保存・再計算」を押してください。</div>';
+   return;
+  }
   const entries=state.categories.map((x,i)=>({...x,index:i})).filter(x=>x.category===c.id);
   el.innerHTML=entries.length?entries.map(x=>`<div class="item"><div><b>${esc(x.name)}</b><div>${['income','pension','regular','oneoff'].includes(x.category)?({main:'世帯主',partner:'配偶者',child1:'第1子',child2:'第2子'}[x.owner]||'')+'・':''}${x.category==='education'?x.owner==='child2'?'第2子':'第1子':x.category==='oneoff'?x.personAge+'歳時':x.category==='pension'?x.start+'歳から':x.start+'〜'+x.end+'歳'}・${x.type==='income'?'収入':'支出'}${x.category==='income'?'・給与上昇率 '+(x.salaryGrowth||0)+'%/年':x.category==='living'?'・物価上昇率 '+(x.inflationRate||0)+'%/年':''}</div></div><div>${x.category==='education'&&Array.isArray(x.yearlyAmounts)?`教育費：${x.yearlyAmounts.map((v,i)=>`${i+1}年 ${yen(v)}`).join(' / ')}<br>自宅外：${(x.awayAmounts||[]).map((v,i)=>`${i+1}年 ${yen(v)}`).join(' / ')}`:x.category==='education'&&x.totalAmount?`合計 ${yen(x.totalAmount)}（${x.periodYears}年間）<br>年平均 ${yen(x.amount)} / 年`:`${yen(x.amount)} / 年`}</div><div></div><button class="danger" onclick="removeCategoryEntry(${x.index})">削除</button></div>`).join(''):'<div class="empty">このカテゴリーにはまだ項目がありません。</div>';
  });
@@ -583,7 +589,7 @@ function calculate(){
   const dcNet=Math.max(0,dcGross-dcTax);
   if(dcGross>0)dcBalance=Math.max(0,dcBalance-dcGross);
   // 売却額は資産間の振替。収入には加算せず、総資産にも二重計上しない。
-  const closingBalance=openingBalance+investment+contribution+ordinaryNet+dcInvestment-dcGross+dcTax;
+  const closingBalance=openingBalance+investment+contribution+ordinaryNet+dcInvestment-dcTax;
   balance=Math.max(-1e15,closingBalance);
   cashBalance=openingCashBalance+ordinaryNet+withdrawal-dcContribution+dcNet;
   portfolioBalance=closingPortfolioBalance;
@@ -722,6 +728,7 @@ function drawChart(rows,hasAssets){
  });
  s+=`<polyline points="${rows.map((r,i)=>`${x(i)},${yAsset(Number(r.closingBalance??r.balance)||0)}`).join(' ')}" fill="none" stroke="#EF4444" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>`;
  s+=`<polyline points="${rows.map((r,i)=>`${x(i)},${yAsset(Number(r.portfolioBalance)||0)}`).join(' ')}" fill="none" stroke="#2855A6" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="8 5"/>`;
+ s+=`<polyline points="${rows.map((r,i)=>`${x(i)},${yAsset(Number(r.dcBalance)||0)}`).join(' ')}" fill="none" stroke="#8B5CF6" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>`;
  rows.forEach((r,i)=>{
   if(i===0||i===rows.length-1||i%Math.max(1,Math.ceil(rows.length/12))===0){
    const val=Number(r.closingBalance??r.balance)||0,yy=yAsset(val);
@@ -739,9 +746,10 @@ DC手取り受取：${Math.round((Number(r.dcNet)||0)/10000).toLocaleString('ja-
 DC税額：${Math.round((Number(r.dcTax)||0)/10000).toLocaleString('ja-JP')}万円</title></circle>`;
    if(i===0)s+=`<text x="${x(i)+10}" y="${yy-12}" font-size="14" fill="#2c6396" font-weight="bold">${Math.round(val/10000).toLocaleString('ja-JP')}万円</text>`;
    const pv=Number(r.portfolioBalance)||0,py=yAsset(pv);s+=`<circle cx="${x(i)}" cy="${py}" r="3.5" fill="#2f9b8f"><title>${r.age}歳 運用資産残高：${Math.round(pv/10000).toLocaleString('ja-JP')}万円</title></circle>`;
+   const dv=Number(r.dcBalance)||0,dy=yAsset(dv);s+=`<circle cx="${x(i)}" cy="${dy}" r="3.5" fill="#8B5CF6"><title>${r.age}歳 DC残高：${Math.round(dv/10000).toLocaleString('ja-JP')}万円</title></circle>`;
   }
  });
- s+=`<text x="${L}" y="20" font-size="14" fill="#65756b">年間収入（内訳別・積み上げ）＋年間支出（−）</text><text x="${W-R}" y="20" text-anchor="end" font-size="14" fill="#4b83b8">赤線：総資産残高　青の破線：通常の運用資産　紫線：DC残高（右軸）</text>`;
+ s+=`<text x="${L}" y="20" font-size="14" fill="#65756b">年間収入（内訳別・積み上げ）＋年間支出（−）</text><text x="${W-R}" y="20" text-anchor="end" font-size="14" fill="#4b83b8">赤線：総資産（DC含む・税引後）　青の破線：通常の運用資産　紫線：DC残高</text>`;
  // 各年齢の位置に透明なタップ領域を設け、グラフから詳細を開けるようにする。
  rows.forEach((r,i)=>{const left=Math.max(L,x(i)-Math.max(12,iw/rows.length/2));const right=Math.min(W-R,x(i)+Math.max(12,iw/rows.length/2));s+=`<rect x="${left}" y="${T}" width="${Math.max(1,right-left)}" height="${ih}" fill="transparent" data-chart-index="${i}" style="cursor:pointer"/>`;});
  svg.innerHTML=s;
