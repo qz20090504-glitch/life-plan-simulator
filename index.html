@@ -79,7 +79,7 @@ table{width:100%;border-collapse:collapse;font-size:12px;white-space:nowrap}th,t
 const $=id=>document.getElementById(id);
 const yen=n=>Number.isFinite(n)?Math.round(n).toLocaleString('ja-JP')+'円':'--';
 const num=id=>Number($(id).value)||0;
-const state={annual:[],recurring:[],once:[],assets:[],currentCash:0,categories:[],investment:{initialBalance:0,returnRate:3,annualContribution:0,withdrawMode:'none',withdrawAge:65,withdrawYears:35,lumpAmount:0,fixedAmount:1200000,withdrawInflation:0,withdrawRate:4,withdrawalPlans:[],cashReserve:0},results:[]};
+const state={annual:[],recurring:[],once:[],assets:[],currentCash:0,categories:[],investment:{initialBalance:0,returnRate:3,annualContribution:0,withdrawMode:'none',withdrawAge:65,withdrawYears:35,lumpAmount:0,fixedAmount:1200000,withdrawInflation:0,withdrawRate:4,withdrawalPlans:[],cashReserve:0},dc:{asOf:'2026-12',balance:0,returnRate:3,contributionStartAge:32,contributionEndAge:60,monthlyContribution:0,payoutMode:'lump',payoutStartAge:60,annuityYears:10,lumpPercent:50},results:[]};
 const inputIds=['startMonth','mainAge','partnerAge','endAge','child1','child2','returnRate','investStart','investEnd','returnTiming','retireAge','partnerRetireAge','retirePay','partnerRetirePay','pensionAge','pensionAmount','partnerPensionAge','partnerPensionAmount','dcBalance','dcContribution','dcStartAge','dcPayout'];
 function profile(){let p={};inputIds.forEach(id=>{const el=$(id);if(el)p[id]=el.value});return p}
 function applyProfile(p){inputIds.forEach(id=>{const el=$(id);if(el&&p[id]!==undefined)el.value=p[id]})}
@@ -106,7 +106,7 @@ function save(){
   return false;
  }
 }
-function load(){try{let d=JSON.parse(localStorage.getItem('lifePlanSimulatorV1'));if(d){applyProfile(d.profile||{});['annual','recurring','once','assets','categories'].forEach(k=>state[k]=d[k]||[]);state.currentCash=Number(d.currentCash??state.assets.reduce((s,x)=>s+(Number(x.amount)||0),0))||0;state.investment=d.investment||state.investment;if(state.investment){const iv=state.investment;iv.configured=!!iv.configured||Number(iv.initialBalance)>0||Number(iv.annualContribution)>0||Number(iv.lumpAmount)>0||Number(iv.returnRate)!==3||(iv.withdrawMode&&iv.withdrawMode!=='none');if(iv.autoEducationWithdraw===undefined)iv.autoEducationWithdraw=true;if(!Array.isArray(iv.withdrawalPlans))iv.withdrawalPlans=[];if(iv.cashReserve===undefined)iv.cashReserve=0}state.categories.forEach(x=>{if(x.category==='income'){x.type='income';x.categoryTitle='01. 収入（世帯主・配偶者）'}})}}catch(e){}}
+function load(){try{let d=JSON.parse(localStorage.getItem('lifePlanSimulatorV1'));if(d){applyProfile(d.profile||{});['annual','recurring','once','assets','categories'].forEach(k=>state[k]=d[k]||[]);state.currentCash=Number(d.currentCash??state.assets.reduce((s,x)=>s+(Number(x.amount)||0),0))||0;state.investment=d.investment||state.investment;state.dc={...state.dc,...(d.dc||{})};if(state.investment){const iv=state.investment;iv.configured=!!iv.configured||Number(iv.initialBalance)>0||Number(iv.annualContribution)>0||Number(iv.lumpAmount)>0||Number(iv.returnRate)!==3||(iv.withdrawMode&&iv.withdrawMode!=='none');if(iv.autoEducationWithdraw===undefined)iv.autoEducationWithdraw=true;if(!Array.isArray(iv.withdrawalPlans))iv.withdrawalPlans=[];if(iv.cashReserve===undefined)iv.cashReserve=0}state.categories.forEach(x=>{if(x.category==='income'){x.type='income';x.categoryTitle='01. 収入（世帯主・配偶者）'}})}}catch(e){}}
 function addRow(list,html){let div=document.createElement('div');div.innerHTML=html;list.appendChild(div)}
 function renderLists(){
  const annual=$('annualList'); if(annual) annual.innerHTML=state.annual.length?state.annual.map((x,i)=>`<div class="item"><div><b>${x.age}歳〜</b><div>${esc(x.name)}（${x.type==='income'?'収入':'支出'}）</div></div><div>${yen(x.amount)}</div><div></div><button class="danger" onclick="removeItem('annual',${i})">削除</button></div>`).join(''):'まだ登録されていません。';
@@ -214,6 +214,26 @@ function buildCategoryPages(){
    <div class="field withdraw-field" id="invRateField"><label>毎年の取り崩し率（％）</label><input id="invWithdrawRate" type="number" min="0" max="100" step="0.1" value="${state.investment.withdrawRate||4}"></div>
    <div class="field" style="grid-column:1/-1"><button type="button" onclick="saveInvestmentSettings()">生活費補填の取り崩し設定を保存</button></div>
    <div class="registered-subsection" style="grid-column:1/-1"><h4>生活費補填の取り崩し設定一覧</h4><div id="investmentOtherRegistered"></div></div>`;
+  }else if(c.id==='dc'){
+   const dc=state.dc||{};
+   fields=`<div class="section-heading" style="grid-column:1/-1"><h3>① 現在の評価額</h3></div>
+   <div class="field"><label>評価年月</label><input id="dcAsOf" type="month" value="${dc.asOf||'2026-12'}"></div>
+   <div class="field"><label>○年○月現在の評価額（万円）</label><input id="dcBalance" type="number" min="0" step="0.1" value="${(Number(dc.balance)||0)/10000}" placeholder="例：250"></div>
+   <div class="section-heading" style="grid-column:1/-1"><h3>② 想定運用利回り</h3></div>
+   <div class="field"><label>想定運用利回り（年率％）</label><input id="dcReturn" type="number" step="0.1" value="${dc.returnRate??3}"></div>
+   <div class="section-heading" style="grid-column:1/-1"><h3>③ 今後の掛金</h3></div>
+   <div class="field"><label>掛金開始年齢</label><input id="dcContribStart" type="number" min="1" value="${dc.contributionStartAge??(Number($('mainAge').value)||32)}"></div>
+   <div class="field"><label>掛金終了年齢</label><input id="dcContribEnd" type="number" min="1" value="${dc.contributionEndAge??60}"></div>
+   <div class="field"><label>毎月の掛金（万円）</label><input id="dcMonthly" type="number" min="0" step="0.1" value="${(Number(dc.monthlyContribution)||0)/10000}" placeholder="例：2"></div>
+   <p class="muted" style="grid-column:1/-1">掛金は開始年齢から終了年齢の直前まで積み立てる想定です。実際の拠出可能額・加入資格・上限額は勤務先制度や加入区分によって異なります。</p>
+   <div class="section-heading" style="grid-column:1/-1"><h3>④ 受け取り方</h3></div>
+   <div class="field"><label>受取方法</label><select id="dcPayoutMode" onchange="toggleDCPayoutFields()"><option value="lump">一時金（100％一括）</option><option value="annuity">年金（分割受取）</option><option value="mixed">併用（一時金＋年金）</option></select></div>
+   <div class="field"><label>受取開始年齢</label><input id="dcPayoutStart" type="number" min="60" max="75" value="${dc.payoutStartAge??60}"></div>
+   <div class="field dc-annuity-field" id="dcAnnuityYearsField"><label>年金受取期間（年）</label><select id="dcAnnuityYears">${[5,10,15,20].map(n=>`<option value="${n}" ${(Number(dc.annuityYears)||10)===n?'selected':''}>${n}年</option>`).join('')}</select></div>
+   <div class="field dc-annuity-field" id="dcLumpPercentField"><label>一時金で受け取る割合（％）</label><input id="dcLumpPercent" type="number" min="0" max="100" step="1" value="${dc.lumpPercent??50}"></div>
+   <p class="muted" style="grid-column:1/-1">年金受取は5〜20年の有期年金を想定。受取開始可能年齢は通算加入者等期間などにより異なります。受取額は税引前で表示し、税金は別途比較します。</p>
+   <div class="field" style="grid-column:1/-1"><button type="button" onclick="saveDCSettings()">確定拠出年金の設定を保存・再計算</button></div>
+   <div id="dcForecast" class="registered-subsection" style="grid-column:1/-1"></div>`;
   }else{
    fields=`<div class="field"><label>項目名</label><input id="catname_${c.id}" placeholder="例：${c.title.replace(/^\\d+\\. /,'')}"></div>
    <div class="field"><label>区分</label><select id="cattype_${c.id}"><option value="expense">支出</option><option value="income">収入</option></select></div>
@@ -222,16 +242,16 @@ function buildCategoryPages(){
    <div class="field"><label>終了年齢</label><input id="catend_${c.id}" type="number" value="${Number($('endAge').value)||90}"></div>
    ${c.id==='living'?`<div class="field"><label>物価上昇率（年間％）</label><input id="catinflation_${c.id}" type="number" step="0.1" value="0"></div>`:''}`;
   }
-  page.innerHTML=`<div class="panel"><h2>${c.title}</h2><p class="muted">${c.desc}</p><div class="grid2">${fields}</div>${['investment'].includes(c.id)?'':`<button onclick="addCategoryEntry('${c.id}')">このカテゴリーに追加</button>`}</div>
+  page.innerHTML=`<div class="panel"><h2>${c.title}</h2><p class="muted">${c.desc}</p><div class="grid2">${fields}</div>${['investment','dc'].includes(c.id)?'':`<button onclick="addCategoryEntry('${c.id}')">このカテゴリーに追加</button>`}</div>
   ${c.id==='investment'?'':`<div class="panel"><h2>登録済み項目</h2><div id="catentries_${c.id}"></div></div>`}`;
   host.appendChild(page);
  });
- renderCategoryEntries();renderInvestmentRegistered();renderWithdrawalPlans();
+ renderCategoryEntries();renderInvestmentRegistered();renderWithdrawalPlans();renderDCForecast();
  if($('invWithdrawMode'))$('invWithdrawMode').value=['none','fixed','installment','rate'].includes(state.investment.withdrawMode)?state.investment.withdrawMode:'none';
  if($('invFixedAmount'))$('invFixedAmount').value=(state.investment.fixedAmount||1200000)/10000;
  if($('invInflation'))$('invInflation').value=state.investment.withdrawInflation||0;
  if($('invWithdrawRate'))$('invWithdrawRate').value=state.investment.withdrawRate||4;
- toggleWithdrawFields();
+ toggleWithdrawFields();if($('dcPayoutMode'))$('dcPayoutMode').value=state.dc?.payoutMode||'lump';toggleDCPayoutFields();renderDCForecast();
 }
 window.toggleWithdrawFields=()=>{
  const mode=$('invWithdrawMode')?.value||'none';
@@ -310,6 +330,86 @@ window.updateEducationForm=()=>{
   $('catamount_education').placeholder=`例：${period*50}`;
  }
 };
+
+window.toggleDCPayoutFields=()=>{
+ const mode=$('dcPayoutMode')?.value||'lump';
+ const a=$('dcAnnuityYearsField'),l=$('dcLumpPercentField');
+ if(a)a.style.display=mode==='lump'?'none':'block';
+ if(l)l.style.display=mode==='mixed'?'block':'none';
+};
+window.saveDCSettings=()=>{
+ const asOf=$('dcAsOf')?.value||'2026-12';
+ const balance=Math.max(0,Number($('dcBalance')?.value)||0)*10000;
+ const contributionStartAge=Number($('dcContribStart')?.value)||0;
+ const contributionEndAge=Number($('dcContribEnd')?.value)||0;
+ const monthlyContribution=Math.max(0,Number($('dcMonthly')?.value)||0)*10000;
+ const payoutStartAge=Number($('dcPayoutStart')?.value)||60;
+ const payoutMode=$('dcPayoutMode')?.value||'lump';
+ const annuityYears=Number($('dcAnnuityYears')?.value)||10;
+ const lumpPercent=Math.min(100,Math.max(0,Number($('dcLumpPercent')?.value)||0));
+ if(!/^\d{4}-\d{2}$/.test(asOf)||Number(asOf.slice(5))<1||Number(asOf.slice(5))>12){alert('評価年月を正しく入力してください。');return}
+ if(contributionEndAge<contributionStartAge){alert('掛金終了年齢は開始年齢以降にしてください。');return}
+ if(payoutStartAge<60||payoutStartAge>75){alert('受取開始年齢は60〜75歳の範囲で入力してください。');return}
+ if(payoutMode==='mixed'&&lumpPercent>100){alert('一時金割合を確認してください。');return}
+ state.dc={asOf,balance,returnRate:Number($('dcReturn')?.value)||0,contributionStartAge,contributionEndAge,monthlyContribution,payoutMode,payoutStartAge,annuityYears,lumpPercent};
+ renderDCForecast();calculate();save();
+};
+window.renderDCForecast=()=>{
+ const host=$('dcForecast');if(!host)return;
+ const d=state.dc||{};
+ const mainAge=Number($('mainAge')?.value)||32;
+ const startYear=Number((d.asOf||'2026-12').slice(0,4));
+ const currentYear=Number((($('startMonth')?.value)||'2027-01').slice(0,4));
+ const yearsToStart=Math.max(0,currentYear-startYear);
+ let bal=Math.max(0,Number(d.balance)||0);
+ const rate=(Number(d.returnRate)||0)/100;
+ const rows=[];
+ let annuityPayment=0;
+ const maxAge=Math.max(Number($('endAge')?.value)||100,Number(d.payoutStartAge)||60);
+ for(let age=mainAge;age<=maxAge;age++){
+  const year=currentYear+(age-mainAge);
+  if(year>startYear){
+   const contrib=(age>=Number(d.contributionStartAge||mainAge)&&age<Number(d.contributionEndAge||60))?Math.max(0,Number(d.monthlyContribution)||0)*12:0;
+   bal=bal*(1+rate)+contrib*(1+rate/2);
+  }
+  let payout=0;
+  const mode=d.payoutMode||'lump',pAge=Number(d.payoutStartAge)||60;
+  if(age===pAge){
+   const years=Math.max(1,Number(d.annuityYears)||10);
+   if(mode==='lump')payout=bal;
+   else if(mode==='mixed'){
+    const lump=bal*(Number(d.lumpPercent)||0)/100;
+    annuityPayment=(bal-lump)/years;
+    payout=lump+annuityPayment;
+   }else{
+    annuityPayment=bal/years;
+    payout=annuityPayment;
+   }
+  }else if(age>pAge&&age<pAge+Math.max(1,Number(d.annuityYears)||10)&&mode!=='lump'){
+   payout=annuityPayment;
+  }
+  if(payout>0){bal=Math.max(0,bal-payout);}
+  rows.push({age,year,balance:bal,payout});
+ }
+ const before=rows.find(x=>x.age===(Number(d.payoutStartAge)||60))||rows[rows.length-1];
+ const annualPool=(before?.balance||0);
+ const mode=d.payoutMode||'lump';
+ const totalAtStart=mode==='lump'?(before?.payout||0):mode==='mixed'?(before?.payout||0)+(annualPool*Math.max(0,Number(d.annuityYears)-1)):annualPool*Math.max(1,Number(d.annuityYears)||10);
+ host.innerHTML=`<h4>確定拠出年金の試算（税引前）</h4>
+ <div class="detail-line"><span>受取開始時点の概算評価額</span><b>${yen((before?.balance||0)+(before?.payout||0))}</b></div>
+ <div class="detail-line"><span>受取方法</span><b>${mode==='lump'?'一時金':mode==='annuity'?'年金':'併用'}</b></div>
+ <div class="detail-line"><span>税金の扱い</span><b>${mode==='lump'?'退職所得控除の対象':mode==='annuity'?'公的年金等控除の対象':'一時金・年金それぞれの控除対象'}</b></div>
+ <h4>受取方法3パターンの比較（税引前）</h4>
+ <div class="table-wrap"><table><thead><tr><th>受取方法</th><th>一時金</th><th>年金の年額目安</th><th>税制上の区分</th></tr></thead><tbody>
+ <tr><td>100％一時金</td><td>${yen((before?.balance||0)+(before?.payout||0))}</td><td>—</td><td>退職所得控除</td></tr>
+ <tr><td>100％年金</td><td>0円</td><td>${yen(((before?.balance||0)+(before?.payout||0))/Math.max(1,Number(d.annuityYears)||10))}</td><td>公的年金等控除</td></tr>
+ <tr><td>${Number(d.lumpPercent??50)}％一時金＋残り年金</td><td>${yen(((before?.balance||0)+(before?.payout||0))*Number(d.lumpPercent??50)/100)}</td><td>${yen(((before?.balance||0)+(before?.payout||0))*(1-Number(d.lumpPercent??50)/100)/Math.max(1,Number(d.annuityYears)||10))}</td><td>両方の控除を適用</td></tr>
+ </tbody></table></div>
+ <p class="muted">この試算は税引前の概算です。実際の税額は、加入期間、退職金の受取時期・金額、公的年金等の他の所得、受取方法などで変わります。ここでは税額を差し引いていません。</p>
+ <div class="table-wrap"><table><thead><tr><th>年</th><th>年齢</th><th>年末評価額</th><th>受取額（税引前）</th></tr></thead><tbody>${rows.filter(x=>x.payout>0||x.age===mainAge||x.age===Number(d.payoutStartAge)||x.age===Number(d.contributionEndAge)).map(x=>`<tr><td>${x.year}</td><td>${x.age}歳</td><td>${yen(x.balance)}</td><td>${yen(x.payout)}</td></tr>`).join('')}</tbody></table></div>
+ <p class="muted">一時金は受取開始年に全額、年金は設定期間で均等に受け取る簡易試算です。受取期間中の残高運用・実際の給付規約・手数料・税額計算は簡略化しています。</p>`;
+};
+
 const manToYen=id=>(Number($(id)?.value)||0)*10000;
 window.addCategoryEntry=id=>{
  const c=categoryDefs.find(x=>x.id===id);
@@ -440,7 +540,7 @@ function calculate(){
   });
   if(age===Number(p.retireAge)){const v=Number(p.retirePay)||0;income+=v;if(v)incomeDetails.push({name:'あなたの退職金',amount:v,colorKey:'other'})}
   if(partnerAge===Number(p.partnerRetireAge)){const v=Number(p.partnerRetirePay)||0;income+=v;if(v)incomeDetails.push({name:'配偶者の退職金',amount:v,colorKey:'other'})}
-  if(age>=Number(p.dcStartAge)&&Number(p.dcPayout)>0&&age===Number(p.dcStartAge)){const v=Number(p.dcPayout);income+=v;incomeDetails.push({name:'確定拠出年金の受取',amount:v,colorKey:'other'})}
+  
   const inv=state.investment||{},withdrawMode=inv.withdrawMode||'none',withdrawAge=Number(inv.withdrawAge)||65,withdrawYears=Math.max(1,Number(inv.withdrawYears)||1),rate=(Number(inv.returnRate??p.returnRate)||0)/100;
   const openingBalance=balance;
   const openingCashBalance=cashBalance;
