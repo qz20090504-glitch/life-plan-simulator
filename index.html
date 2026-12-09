@@ -366,33 +366,69 @@ function dcLumpTax(amount,years){
  const taxable=Math.floor(Math.max(0,amount-deduction)/2);
  return estimateIncomeTax(taxable)+taxable*.10;
 }
+function dcLevelAnnualPayment(balance, annualRate, years){
+ const n=Math.max(1,Number(years)||1),r=Number(annualRate)||0,b=Math.max(0,Number(balance)||0);
+ if(Math.abs(r)<1e-9)return b/n;
+ return b*r/(1-Math.pow(1+r,-n));
+}
 window.renderDCForecast=()=>{
  const host=$('dcForecast');if(!host)return;
- const d=state.dc||{};const mainAge=Number($('mainAge')?.value)||32;
+ const d=state.dc||{},mainAge=Number($('mainAge')?.value)||32;
  const startYear=Number((d.asOf||'2026-12').slice(0,4));
  const currentYear=Number((($('startMonth')?.value)||'2027-01').slice(0,4));
- let bal=Math.max(0,Number(d.balance)||0),rate=(Number(d.returnRate)||0)/100;
- const rows=[];let annuityPayment=0;
- const maxAge=Math.max(Number($('endAge')?.value)||100,Number(d.payoutStartAge)||60);
+ const rate=(Number(d.returnRate)||0)/100,mode=d.payoutMode||'lump';
+ const pAge=Number(d.payoutStartAge)||60,years=Math.max(1,Number(d.annuityYears)||10);
+ const lumpPct=Math.min(100,Math.max(0,Number(d.lumpPercent)||0))/100;
+ let bal=Math.max(0,Number(d.balance)||0),annuityPayment=0,annuityStarted=false;
+ let totalGross=0,totalTax=0,totalNet=0,firstPayment=null;
+ const rows=[];
+ const maxAge=Math.max(Number($('endAge')?.value)||100,pAge+years-1,Number(d.contributionEndAge)||60);
  for(let age=mainAge;age<=maxAge;age++){
   const year=currentYear+(age-mainAge);
-  if(year>startYear){const contrib=(age>=Number(d.contributionStartAge||mainAge)&&age<Number(d.contributionEndAge||60))?Math.max(0,Number(d.monthlyContribution)||0)*12:0;bal=bal*(1+rate)+contrib*(1+rate/2);}
-  let gross=0,tax=0;const mode=d.payoutMode||'lump',pAge=Number(d.payoutStartAge)||60,years=Math.max(1,Number(d.annuityYears)||10);
-  if(age===pAge){if(mode==='lump'){gross=bal;tax=dcLumpTax(gross,d.serviceYears);}else if(mode==='mixed'){const lump=bal*(Number(d.lumpPercent)||0)/100;annuityPayment=(bal-lump)/years;const lumpTax=dcLumpTax(lump,d.serviceYears);gross=lump+annuityPayment;tax=lumpTax+annuityPayment*.076575;}else{annuityPayment=bal/years;gross=annuityPayment;tax=gross*.076575;}}
-  else if(age>pAge&&age<pAge+years&&mode!=='lump'){gross=annuityPayment;tax=gross*.076575;}
-  const net=Math.max(0,gross-tax);if(gross>0)bal=Math.max(0,bal-gross);
+  if(year>startYear){
+   const contribution=(age>=Number(d.contributionStartAge||mainAge)&&age<Number(d.contributionEndAge||60))?Math.max(0,Number(d.monthlyContribution)||0)*12:0;
+   bal=Math.max(0,bal*(1+rate)+contribution*(1+rate/2));
+  }
+  let gross=0,tax=0;
+  if(age===pAge){
+   if(mode==='lump'){gross=bal;tax=dcLumpTax(gross,d.serviceYears);}
+   else if(mode==='mixed'){
+    const lump=bal*lumpPct,annuityPrincipal=Math.max(0,bal-lump);
+    annuityPayment=dcLevelAnnualPayment(annuityPrincipal,rate,years);
+    annuityStarted=true;gross=lump+annuityPayment;
+    tax=dcLumpTax(lump,d.serviceYears)+annuityPayment*.076575;
+   }else{
+    annuityPayment=dcLevelAnnualPayment(bal,rate,years);
+    annuityStarted=true;gross=annuityPayment;tax=gross*.076575;
+   }
+  }else if(age>pAge&&age<pAge+years&&mode!=='lump'&&annuityStarted){
+   gross=Math.min(bal,annuityPayment);tax=gross*.076575;
+  }
+  const net=Math.max(0,gross-tax);
+  if(gross>0){bal=Math.max(0,bal-gross);totalGross+=gross;totalTax+=tax;totalNet+=net;if(!firstPayment)firstPayment={age,year,gross,tax,net};}
   rows.push({age,year,balance:bal,gross,tax,net});
  }
- const pAge=Number(d.payoutStartAge)||60,atStart=rows.find(x=>x.age===pAge)||rows[rows.length-1];
- const totalGross=atStart?(atStart.balance+atStart.gross):0;
- const mode=d.payoutMode||'lump';
+ const payoutRows=rows.filter(x=>x.gross>0);
+ const endAge=payoutRows.length?payoutRows[payoutRows.length-1].age:pAge+years-1;
+ const monthNet=payoutRows.length?totalNet/payoutRows.length/12:0;
+ const initialRow=rows.find(x=>x.age===pAge);
+ const startVal=initialRow?initialRow.balance+initialRow.gross:0;
+ const endBalance=rows.find(x=>x.age===endAge)?.balance??bal;
+ const summary=`<div class="detail-grid">
+  <section><h4>受取開始時点の評価額（税引前）</h4><b>${yen(startVal)}</b></section>
+  <section><h4>年間手取り受取額（初年度）</h4><b>${yen(firstPayment?.net||0)}</b><div class="muted">月平均 ${yen(monthNet)}</div></section>
+  <section><h4>受取期間全体の手取り総額</h4><b>${yen(totalNet)}</b></section>
+  <section><h4>受取期間全体の税額概算</h4><b>${yen(totalTax)}</b></section>
+  <section><h4>受取期間全体の税引前総額</h4><b>${yen(totalGross)}</b></section>
+  <section><h4>受取終了時点のDC残高</h4><b>${yen(endBalance)}</b></section>
+ </div>`;
  host.innerHTML=`<h4>確定拠出年金の試算（税引後概算）</h4>
- <div class="detail-line"><span>受取開始時点の概算評価額（税引前）</span><b>${yen(totalGross)}</b></div>
- <div class="detail-line"><span>受取開始年の税額概算</span><b>${yen(atStart?.tax||0)}</b></div>
- <div class="detail-line"><span>受取開始年の手取り額</span><b>${yen(atStart?.net||0)}</b></div>
  <div class="detail-line"><span>受取方法</span><b>${mode==='lump'?'一時金':mode==='annuity'?'年金':'併用'}</b></div>
- <div class="table-wrap"><table><thead><tr><th>年</th><th>年齢</th><th>年末DC残高</th><th>税引前受取</th><th>税額概算</th><th>手取り</th></tr></thead><tbody>${rows.filter(x=>x.gross>0||x.age===mainAge||x.age===pAge||x.age===Number(d.contributionEndAge)).map(x=>`<tr><td>${x.year}</td><td>${x.age}歳</td><td>${yen(x.balance)}</td><td>${yen(x.gross)}</td><td>${yen(x.tax)}</td><td>${yen(x.net)}</td></tr>`).join('')}</tbody></table></div>
- <p class="muted">一時金は加入年数に応じた退職所得控除と課税退職所得の1/2課税を簡易適用し、所得税・復興特別所得税・住民税を概算。年金は源泉徴収税率相当の7.6575％を仮置きしています。会社退職金との控除重複調整、他の公的年金・所得との合算、各種控除、社会保険料、年金受取の最終的な確定申告による精算は未反映です。実際の手取り額を保証するものではありません。</p>`;
+ <div class="detail-line"><span>受取開始年齢・期間</span><b>${pAge}歳・${mode==='lump'?'一括':years+'年間'}</b></div>
+ ${summary}
+ <h4>受取年ごとの内訳</h4>
+ <div class="table-wrap"><table><thead><tr><th>年</th><th>年齢</th><th>受取前残高</th><th>税引前受取</th><th>税額概算</th><th>手取り</th><th>年末DC残高</th></tr></thead><tbody>${rows.filter(x=>x.gross>0||x.age===mainAge||x.age===pAge||x.age===Number(d.contributionEndAge)).map(x=>`<tr><td>${x.year}</td><td>${x.age}歳</td><td>${yen(x.balance+x.gross)}</td><td>${yen(x.gross)}</td><td>${yen(x.tax)}</td><td>${yen(x.net)}</td><td>${yen(x.balance)}</td></tr>`).join('')}</tbody></table></div>
+ <p class="muted">年金受取は、受取開始時に残高・想定利回り・受取年数から年間受取額を算出し、残額は想定利回りで運用を続ける前提です。年金の税額は受取額に7.6575％を仮置きした源泉税相当額です。一時金は加入年数に応じた退職所得控除と課税退職所得の1/2課税を簡易適用します。会社退職金との控除重複調整、他の公的年金・所得との合算、各種控除、社会保険料、年金受取の最終的な確定申告による精算は未反映です。実際の制度・金融機関の受取条件とは異なる場合があります。</p>`;
 };
 
 const manToYen=id=>(Number($(id)?.value)||0)*10000;
@@ -581,8 +617,8 @@ function calculate(){
   const dcMode=dc.payoutMode||'lump',dcPayAge=Number(dc.payoutStartAge)||60,dcYears=Math.max(1,Number(dc.annuityYears)||10);
   if(age===dcPayAge){
    if(dcMode==='lump'){dcGross=dcBalance;dcTax=dcLumpTax(dcGross,dc.serviceYears);}
-   else if(dcMode==='mixed'){const lump=dcBalance*(Number(dc.lumpPercent)||0)/100;dcAnnuityPayment=(dcBalance-lump)/dcYears;dcGross=lump+dcAnnuityPayment;dcTax=dcLumpTax(lump,dc.serviceYears)+dcAnnuityPayment*.076575;}
-   else {dcAnnuityPayment=dcBalance/dcYears;dcGross=dcAnnuityPayment;dcTax=dcGross*.076575;}
+   else if(dcMode==='mixed'){const lump=dcBalance*(Number(dc.lumpPercent)||0)/100;dcAnnuityPayment=dcLevelAnnualPayment(dcBalance-lump,dcRate,dcYears);dcGross=lump+dcAnnuityPayment;dcTax=dcLumpTax(lump,dc.serviceYears)+dcAnnuityPayment*.076575;}
+   else {dcAnnuityPayment=dcLevelAnnualPayment(dcBalance,dcRate,dcYears);dcGross=dcAnnuityPayment;dcTax=dcGross*.076575;}
   }else if(age>dcPayAge&&age<dcPayAge+dcYears&&dcMode!=='lump'){
    dcGross=dcAnnuityPayment;dcTax=dcGross*.076575;
   }
