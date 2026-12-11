@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#315f4b">
-<title>Life Plan Simulator v55</title>
+<title>Life Plan Simulator v56</title>
 <style>
 :root{--green:#315f4b;--green2:#477d62;--pale:#edf4ef;--bg:#f5f7f5;--ink:#24332b;--muted:#718078;--line:#dce5de;--red:#d96b61;--blue:#4b83b8;--gold:#d6a447}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans JP",sans-serif}
@@ -79,7 +79,7 @@ table{width:100%;border-collapse:collapse;font-size:12px;white-space:nowrap}th,t
 const $=id=>document.getElementById(id);
 const yen=n=>Number.isFinite(n)?Math.round(n).toLocaleString('ja-JP')+'円':'--';
 const num=id=>Number($(id).value)||0;
-const state={annual:[],recurring:[],once:[],assets:[],currentCash:0,categories:[],investment:{initialBalance:0,returnRate:3,annualContribution:0,contributionStartAge:32,contributionEndAge:90,withdrawMode:'none',withdrawAge:65,withdrawYears:35,lumpAmount:0,fixedAmount:1200000,withdrawInflation:0,withdrawRate:4,withdrawalPlans:[],cashReserve:0},dc:{asOf:'2026-12',balance:0,returnRate:3,contributionStartAge:32,contributionEndAge:60,monthlyContribution:0,payoutMode:'lump',payoutStartAge:60,annuityYears:10,lumpPercent:50,serviceYears:30},memos:[],results:[]};
+const state={annual:[],recurring:[],once:[],assets:[],currentCash:0,categories:[],investment:{initialBalance:0,returnRate:3,annualContribution:0,contributionPlans:[],contributionStartAge:32,contributionEndAge:90,withdrawMode:'none',withdrawAge:65,withdrawYears:35,lumpAmount:0,fixedAmount:1200000,withdrawInflation:0,withdrawRate:4,withdrawalPlans:[],cashReserve:0},dc:{asOf:'2026-12',balance:0,returnRate:3,contributionStartAge:32,contributionEndAge:60,monthlyContribution:0,payoutMode:'lump',payoutStartAge:60,annuityYears:10,lumpPercent:50,serviceYears:30},memos:[],results:[]};
 const inputIds=['startMonth','mainAge','partnerAge','endAge','child1','child2','returnRate','investStart','investEnd','returnTiming','retireAge','partnerRetireAge','retirePay','partnerRetirePay','pensionAge','pensionAmount','partnerPensionAge','partnerPensionAmount','dcBalance','dcContribution','dcStartAge','dcPayout'];
 function profile(){let p={};inputIds.forEach(id=>{const el=$(id);if(el)p[id]=el.value});return p}
 function applyProfile(p){inputIds.forEach(id=>{const el=$(id);if(el&&p[id]!==undefined)el.value=p[id]})}
@@ -200,9 +200,7 @@ function buildCategoryPages(){
    fields=`<div class="section-heading" style="grid-column:1/-1"><h3>① 基本設定</h3></div>
    <div class="field"><label>現在の運用資産額（万円）</label><input id="invInitialBalance" type="number" min="0" step="0.1" value="${(state.investment.initialBalance||0)/10000}"></div>
    <div class="field"><label>想定運用利回り（年間％）</label><input id="invReturn" type="number" step="0.1" value="${state.investment.returnRate??3}"></div>
-   <div class="field"><label>毎年の積立額（万円）</label><input id="invContribution" type="number" min="0" step="0.1" value="${(state.investment.annualContribution||0)/10000}"></div>
-   <div class="field"><label>積立開始年齢（あなた）</label><input id="invContributionStartAge" type="number" min="1" max="110" value="${state.investment.contributionStartAge??(Number($('mainAge')?.value)||32)}"></div>
-   <div class="field"><label>積立終了年齢（あなた）</label><input id="invContributionEndAge" type="number" min="1" max="110" value="${state.investment.contributionEndAge??(Number($('endAge')?.value)||90)}"></div>
+   <div class="field" style="grid-column:1/-1"><label>年齢別の積立設定</label><p class="muted">年齢ごとに年間積立額を設定できます。期間を追加して、積立額を変更する年齢を指定してください。</p><div id="investmentContributionPlans"></div><button type="button" class="secondary" onclick="addInvestmentContributionPlan()">＋ 積立期間を追加</button></div>
    <div class="field"><label>生活防衛資金（万円）</label><input id="invCashReserve" type="number" min="0" step="0.1" value="${(state.investment.cashReserve||0)/10000}"></div>
    <div class="field" style="grid-column:1/-1"><button type="button" onclick="saveInvestmentSettings()">基本設定を保存</button></div>
    <div class="registered-subsection" style="grid-column:1/-1"><h4>基本設定の登録済み項目</h4><div id="investmentBasicRegistered"></div></div>
@@ -256,7 +254,7 @@ function buildCategoryPages(){
   ${c.id==='investment'?'':`<div class="panel"><h2>${c.id==='memo'?'保存したメモ':'登録済み項目'}</h2><div id="catentries_${c.id}"></div></div>`}`;
   host.appendChild(page);
  });
- renderCategoryEntries();renderInvestmentRegistered();renderWithdrawalPlans();renderDCForecast();renderMemos();
+ renderCategoryEntries();renderInvestmentContributionPlans();renderInvestmentRegistered();renderWithdrawalPlans();renderDCForecast();renderMemos();
  if($('invWithdrawMode'))$('invWithdrawMode').value=['none','fixed','installment','rate'].includes(state.investment.withdrawMode)?state.investment.withdrawMode:'none';
  if($('invFixedAmount'))$('invFixedAmount').value=(state.investment.fixedAmount||1200000)/10000;
  if($('invInflation'))$('invInflation').value=state.investment.withdrawInflation||0;
@@ -288,6 +286,37 @@ function renderWithdrawalPlans(){
  const plans=state.investment?.withdrawalPlans||[];
  el.innerHTML=plans.length?plans.map((p,i)=>`<div class="item"><div><b>${escapeHtml(p.name)}</b><div class="muted">${({main:'世帯主',partner:'配偶者',child1:'第1子',child2:'第2子'}[p.owner]||'世帯主')}・${p.start}歳${p.mode==='lump'?'に一括':`〜${p.end}歳・${p.mode==='monthly'?'毎月':'毎年'}`}・${yen(p.amount)}${p.mode==='monthly'?'／月':p.mode==='yearly'?'／年':''}</div></div><button class="danger" onclick="removeWithdrawalPlan(${i})">削除</button></div>`).join(''):'<div class="empty">取り崩し計画はまだありません。</div>';
 }
+function ensureContributionPlans(){
+ const v=state.investment||(state.investment={});
+ if(!Array.isArray(v.contributionPlans)){
+  const amount=Number(v.annualContribution)||0;
+  v.contributionPlans=amount>0?[{startAge:Number(v.contributionStartAge)||Number($('mainAge')?.value)||32,endAge:Number(v.contributionEndAge)||Number($('endAge')?.value)||90,annualAmount:amount}]:[];
+ }
+ return v.contributionPlans;
+}
+function renderInvestmentContributionPlans(){
+ const host=$('investmentContributionPlans');if(!host)return;
+ const plans=ensureContributionPlans();
+ host.innerHTML=plans.length?plans.map((p,i)=>`<div class="panel contribution-plan" style="padding:12px;margin:8px 0;box-shadow:none"><div class="section-head"><b>積立期間 ${i+1}</b><button type="button" class="danger" onclick="removeInvestmentContributionPlan(${i})">削除</button></div><div class="grid2"><div class="field"><label>開始年齢（あなた）</label><input class="inv-plan-start" type="number" min="1" max="110" value="${Number(p.startAge)||1}"></div><div class="field"><label>終了年齢（あなた）</label><input class="inv-plan-end" type="number" min="1" max="110" value="${Number(p.endAge)||1}"></div><div class="field" style="grid-column:1/-1"><label>年間積立額（万円）</label><input class="inv-plan-amount" type="number" min="0" step="0.1" value="${(Number(p.annualAmount)||0)/10000}"></div></div></div>`).join(''):'<div class="empty">積立期間はまだありません。「積立期間を追加」から設定してください。</div>';
+}
+window.addInvestmentContributionPlan=()=>{
+ const plans=ensureContributionPlans();
+ const start=plans.length?Math.max(...plans.map(p=>Number(p.endAge)||0))+1:(Number($('mainAge')?.value)||32);
+ plans.push({startAge:start,endAge:Math.max(start,Number($('endAge')?.value)||90),annualAmount:0});
+ renderInvestmentContributionPlans();
+};
+window.removeInvestmentContributionPlan=i=>{ensureContributionPlans().splice(i,1);renderInvestmentContributionPlans();};
+function readInvestmentContributionPlans(){
+ return [...document.querySelectorAll('.contribution-plan')].map(el=>({startAge:Number(el.querySelector('.inv-plan-start').value),endAge:Number(el.querySelector('.inv-plan-end').value),annualAmount:Math.max(0,Number(el.querySelector('.inv-plan-amount').value)||0)*10000}));
+}
+function contributionForAge(inv,age){
+ const plans=Array.isArray(inv.contributionPlans)?inv.contributionPlans:[];
+ const plan=plans.find(p=>age>=Number(p.startAge)&&age<=Number(p.endAge));
+ if(plan)return Math.max(0,Number(plan.annualAmount)||0);
+ // 旧バージョンのデータを読み込んだ場合の互換処理
+ if(!Array.isArray(inv.contributionPlans)&&age>=Number(inv.contributionStartAge||1)&&age<=Number(inv.contributionEndAge||110))return Math.max(0,Number(inv.annualContribution)||0);
+ return 0;
+}
 function renderInvestmentRegistered(){
  const v=state.investment||{};
  const basic=$('investmentBasicRegistered'),other=$('investmentOtherRegistered');
@@ -296,12 +325,12 @@ function renderInvestmentRegistered(){
  if(v.withdrawMode==='fixed')detail=`開始：${v.withdrawAge}歳／初年度：${yen(v.fixedAmount||0)}／毎年増加率：${Number(v.withdrawInflation)||0}%`;
  if(v.withdrawMode==='installment')detail=`開始：${v.withdrawAge}歳／期間：${v.withdrawYears}年間`;
  if(v.withdrawMode==='rate')detail=`開始：${v.withdrawAge}歳／毎年：${Number(v.withdrawRate)||4}%`;
- if(basic)basic.innerHTML=v.configured?`<div class="item"><div><b>基本設定</b><div>運用資産：${yen(v.initialBalance||0)}／想定利回り：${Number(v.returnRate)||0}%</div><div class="muted">年間積立：${yen(v.annualContribution||0)}（${v.contributionStartAge??32}〜${v.contributionEndAge??90}歳）／生活防衛資金：${yen(v.cashReserve||0)}</div></div><button class="danger" onclick="removeInvestmentSettings()">削除</button></div>`:'<div class="empty">基本設定はまだ登録されていません。</div>';
+ if(basic)basic.innerHTML=v.configured?`<div class="item"><div><b>基本設定</b><div>運用資産：${yen(v.initialBalance||0)}／想定利回り：${Number(v.returnRate)||0}%</div><div class="muted">年齢別積立：${(v.contributionPlans||[]).length? v.contributionPlans.map(p=>`${p.startAge}〜${p.endAge}歳 ${yen(p.annualAmount)}／年`).join('・'):'設定なし'}／生活防衛資金：${yen(v.cashReserve||0)}</div></div><button class="danger" onclick="removeInvestmentSettings()">削除</button></div>`:'<div class="empty">基本設定はまだ登録されていません。</div>';
  if(other)other.innerHTML=v.configured?`<div class="item"><div><b>${labels[v.withdrawMode]||'取り崩さない'}</b>${detail?`<div class="muted">${detail}</div>`:''}</div></div>`:'<div class="empty">生活費補填の取り崩し設定はまだ保存されていません。</div>';
 }
 window.removeInvestmentSettings=()=>{
  if(!confirm('資産運用の登録済み設定を削除しますか？'))return;
- state.investment={initialBalance:0,returnRate:3,annualContribution:0,contributionStartAge:Number($('mainAge')?.value)||32,contributionEndAge:Number($('endAge')?.value)||90,withdrawMode:'none',withdrawAge:65,withdrawYears:35,lumpAmount:0,fixedAmount:1200000,withdrawInflation:0,withdrawRate:4,configured:false};
+ state.investment={initialBalance:0,returnRate:3,annualContribution:0,contributionPlans:[],contributionStartAge:Number($('mainAge')?.value)||32,contributionEndAge:Number($('endAge')?.value)||90,withdrawMode:'none',withdrawAge:65,withdrawYears:35,lumpAmount:0,fixedAmount:1200000,withdrawInflation:0,withdrawRate:4,configured:false};
  const ids=['invInitialBalance','invContribution','invFixedAmount'];
  ids.forEach(id=>{if($(id))$(id).value=0});
  if($('invReturn'))$('invReturn').value=3;
@@ -312,8 +341,11 @@ window.removeInvestmentSettings=()=>{
  toggleWithdrawFields();renderInvestmentRegistered();renderWithdrawalPlans();renderCurrentCash();calculate();save();
 };
 window.saveInvestmentSettings=()=>{
- const contributionStartAge=Math.max(1,Number($('invContributionStartAge')?.value)||1);const contributionEndAge=Math.max(1,Number($('invContributionEndAge')?.value)||1);if(contributionEndAge<contributionStartAge){alert('積立終了年齢は開始年齢以降にしてください。');return}
- state.investment={...state.investment,initialBalance:manToYen('invInitialBalance'),returnRate:Number($('invReturn').value)||0,annualContribution:manToYen('invContribution'),contributionStartAge,contributionEndAge,withdrawMode:$('invWithdrawMode').value,withdrawAge:Number($('invWithdrawAge').value)||65,withdrawYears:Math.max(1,Number($('invWithdrawYears').value)||1),fixedAmount:manToYen('invFixedAmount'),withdrawInflation:Math.max(0,Number($('invInflation').value)||0),withdrawRate:Math.max(0,Number($('invWithdrawRate').value)||0),cashReserve:manToYen('invCashReserve'),withdrawalPlans:state.investment?.withdrawalPlans||[],configured:true};
+ const contributionPlans=readInvestmentContributionPlans();
+ for(const plan of contributionPlans){if(!Number.isInteger(plan.startAge)||!Number.isInteger(plan.endAge)||plan.startAge<1||plan.endAge<plan.startAge){alert('積立期間の年齢設定を確認してください。終了年齢は開始年齢以降にしてください。');return}}
+ const sorted=[...contributionPlans].sort((a,b)=>a.startAge-b.startAge);
+ for(let i=1;i<sorted.length;i++){if(sorted[i].startAge<=sorted[i-1].endAge){alert('積立期間が重複しています。年齢が重ならないように設定してください。');return}}
+ state.investment={...state.investment,initialBalance:manToYen('invInitialBalance'),returnRate:Number($('invReturn').value)||0,annualContribution:0,contributionPlans,withdrawMode:$('invWithdrawMode').value,withdrawAge:Number($('invWithdrawAge').value)||65,withdrawYears:Math.max(1,Number($('invWithdrawYears').value)||1),fixedAmount:manToYen('invFixedAmount'),withdrawInflation:Math.max(0,Number($('invInflation').value)||0),withdrawRate:Math.max(0,Number($('invWithdrawRate').value)||0),cashReserve:manToYen('invCashReserve'),withdrawalPlans:state.investment?.withdrawalPlans||[],configured:true};
  renderInvestmentRegistered();renderWithdrawalPlans();calculate();save();alert('資産運用設定を保存しました。');
 };
 window.setIncomeOwner=()=>{
@@ -621,7 +653,7 @@ function calculate(){
   const openingBalance=balance;
   const openingCashBalance=cashBalance;
   const openingPortfolioBalance=portfolioBalance;
-  const contribution=(age>=Number(inv.contributionStartAge??startAge)&&age<=Number(inv.contributionEndAge??endAge))?Number(inv.annualContribution)||0:0;
+  const contribution=contributionForAge(inv,age);
   // 運用益は現金ではなく、運用ポートフォリオ残高に対して計算する。
   const investment=openingPortfolioBalance*rate;
   const portfolioBeforeWithdrawal=Math.max(0,openingPortfolioBalance+investment+contribution);
@@ -834,7 +866,7 @@ $('saveBtn').onclick=save;$('recalcBtn').onclick=()=>{graphEnabled=true;calculat
 $('resetBtn').onclick=()=>{
  if(!confirm('保存済みの家族情報・入力項目・資産データをすべて削除して初期状態に戻します。よろしいですか？'))return;
  try{localStorage.removeItem('lifePlanSimulatorV1');}catch(e){}
- state.annual=[];state.recurring=[];state.once=[];state.assets=[];state.currentCash=0;state.categories=[];state.memos=[];state.investment={initialBalance:0,returnRate:3,annualContribution:0,contributionStartAge:32,contributionEndAge:90,withdrawMode:'none',withdrawAge:65,withdrawYears:35,lumpAmount:0,fixedAmount:1200000,withdrawInflation:0,withdrawRate:4,withdrawalPlans:[],cashReserve:0};state.results=[];
+ state.annual=[];state.recurring=[];state.once=[];state.assets=[];state.currentCash=0;state.categories=[];state.memos=[];state.investment={initialBalance:0,returnRate:3,annualContribution:0,contributionPlans:[],contributionStartAge:32,contributionEndAge:90,withdrawMode:'none',withdrawAge:65,withdrawYears:35,lumpAmount:0,fixedAmount:1200000,withdrawInflation:0,withdrawRate:4,withdrawalPlans:[],cashReserve:0};state.results=[];
  const defaults={startMonth:'2027-01',mainAge:'32',partnerAge:'35',endAge:'90',child1:'4',child2:'1',returnRate:'3',investStart:'32',investEnd:'90',returnTiming:'start',retireAge:'60',partnerRetireAge:'60',retirePay:'0',partnerRetirePay:'0',pensionAge:'65',pensionAmount:'0',partnerPensionAge:'65',partnerPensionAmount:'0',dcBalance:'0',dcContribution:'0',dcStartAge:'65',dcPayout:'0'};
  applyProfile(defaults);
  graphEnabled=false;
@@ -846,7 +878,7 @@ $('resetBtn').onclick=()=>{
 inputIds.forEach(id=>{const el=$(id);if(el)el.addEventListener('change',()=>{calculate();save()})});
 $('exportBtn').onclick=()=>{let data={profile:profile(),...state};let blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='life-plan-backup.json';a.click();URL.revokeObjectURL(a.href)};
 $('importBtn').onclick=()=>$('fileInput').click();
-$('fileInput').onchange=e=>{let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let d=JSON.parse(r.result);applyProfile(d.profile||{});['annual','recurring','once','assets','categories'].forEach(k=>state[k]=d[k]||[]);state.memos=Array.isArray(d.memos)?d.memos:[];state.currentCash=Number(d.currentCash??state.assets.reduce((s,x)=>s+(Number(x.amount)||0),0))||0;state.investment={...state.investment,...(d.investment||{})};if(state.investment.contributionStartAge===undefined)state.investment.contributionStartAge=Number($('mainAge')?.value)||32;if(state.investment.contributionEndAge===undefined)state.investment.contributionEndAge=Number($('endAge')?.value)||90;renderLists();calculate();save();alert('データを読み込みました。')}catch(err){alert('JSONファイルを読み込めませんでした。')}};r.readAsText(f)};
-load();renderLists();renderCurrentCash();buildCategoryPages();document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>activateTab(b));graphEnabled=false;calculate();
+$('fileInput').onchange=e=>{let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let d=JSON.parse(r.result);applyProfile(d.profile||{});['annual','recurring','once','assets','categories'].forEach(k=>state[k]=d[k]||[]);state.memos=Array.isArray(d.memos)?d.memos:[];state.currentCash=Number(d.currentCash??state.assets.reduce((s,x)=>s+(Number(x.amount)||0),0))||0;state.investment={...state.investment,...(d.investment||{})};if(state.investment.contributionStartAge===undefined)state.investment.contributionStartAge=Number($('mainAge')?.value)||32;if(state.investment.contributionEndAge===undefined)state.investment.contributionEndAge=Number($('endAge')?.value)||90;ensureContributionPlans();renderLists();renderInvestmentContributionPlans();renderInvestmentRegistered();calculate();save();alert('データを読み込みました。')}catch(err){alert('JSONファイルを読み込めませんでした。')}};r.readAsText(f)};
+load();ensureContributionPlans();renderLists();renderCurrentCash();buildCategoryPages();document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>activateTab(b));graphEnabled=false;calculate();
 </script>
 </body></html>
