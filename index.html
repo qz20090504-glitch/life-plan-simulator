@@ -127,7 +127,7 @@ const categoryDefs=[
 ['income','01. 収入（世帯主・配偶者）','給与・副業・再雇用など'],
 ['retirement','02. 退職金','本人・配偶者の退職金や受取時期'],
 ['pension','03. 老後年金','公的年金・企業年金など'],
-['education','04. 子どもの教育費','保育・幼稚園・小中高・大学など'],
+['education','04. 子どもの教育費','学校納付金・大学費用に加え、塾・習い事・部活動を年齢別に設定'],
 ['car','05. 自動車購入費','車両購入・買い替え・関連費用'],
 ['housing','06. 住まいの費用','家賃・住宅ローン・修繕・リフォーム'],
 ['living','07. 日常生活費','食費・光熱費・通信費・日用品など'],
@@ -172,7 +172,7 @@ function buildCategoryPages(){
    <p class="muted">世帯主・配偶者それぞれの年齢を基準に、受給開始年齢以降の年間収入として計算します。複数の年金を登録することもできます。</p>`;
   }else if(c.id==='education'){
    fields=`<div class="field"><label>対象の子ども</label><select id="catchild_education"><option value="child1">第1子</option><option value="child2">第2子</option></select></div>
-   <div class="field"><label>教育段階・大学の種類</label><select id="catname_education" onchange="updateEducationForm()">${['幼稚園','小学校','中学校','公立高校','私立高校','国公立大学','文系私立','理系私立'].map(v=>`<option value="${v}">${v}</option>`).join('')}</select></div>
+   <div class="field"><label>教育段階・大学の種類</label><select id="catname_education" onchange="updateEducationForm()">${['幼稚園','小学校','中学校','公立高校','私立高校','国公立大学','文系私立','理系私立','習い事（0〜2歳）','習い事（3〜5歳）','習い事（小学生）','習い事（中学生）','習い事（高校生）','塾（中学生）','塾（高校生）','部活動（中学生）','部活動（高校生）'].map(v=>`<option value="${v}">${v}</option>`).join('')}</select></div>
    <div id="educationAnnualField" class="field"><label id="educationAmountLabel">3年間の合計教育費（万円）</label><input id="catamount_education" type="number" min="0" step="0.1" placeholder="例：150"><p id="educationAmountHint" class="muted">入力した合計額を3年間で割り、1年あたりの平均額を毎年の支出として計算します。</p></div>
    <div id="educationUniversityFields" class="hidden">
     <h3>大学の学年別教育費</h3>
@@ -182,7 +182,7 @@ function buildCategoryPages(){
     <p class="muted">家賃・食費・光熱費・交通費など。自宅通学の場合は0円のままで構いません。</p>
     <div class="grid2">${[1,2,3,4].map(n=>`<div class="field"><label>${n}年目・年間諸経費（万円）</label><input id="awayYear${n}" type="number" min="0" step="0.1" placeholder="例：110"></div>`).join('')}</div>
    </div>
-   <p class="muted">幼稚園・小学校・中学校・高校は期間全体の合計額を入力し、年数で割った平均額を毎年の支出として計算します。大学は1〜4年目ごとに入力し、自宅外通学費も別に設定できます。</p>`;
+   <p class="muted">学校費用・習い事・塾・部活動は、それぞれ対象期間の合計額を入力すると年平均に換算して計算します。習い事・塾・部活動は項目ごとに複数登録できます。大学は1〜4年目ごとに入力し、自宅外通学費も別に設定できます。</p>`;
   }else if(c.id==='regular'){
    fields=`<div class="field"><label>対象者</label><select id="catowner_regular"><option value="main">世帯主</option><option value="partner">配偶者</option><option value="child1">第1子</option><option value="child2">第2子</option></select></div>
    <div class="field"><label>項目名</label><input id="catname_regular" placeholder="例：習い事・保険料・副収入"></div>
@@ -363,7 +363,7 @@ window.setPensionOwner=()=>{
 window.updateEducationForm=()=>{
  const name=$('catname_education')?.value||'';
  const isUniversity=['国公立大学','文系私立','理系私立'].includes(name);
- const years={'幼稚園':3,'小学校':6,'中学校':3,'公立高校':3,'私立高校':3};
+ const years={'幼稚園':3,'小学校':6,'中学校':3,'公立高校':3,'私立高校':3,'習い事（0〜2歳）':3,'習い事（3〜5歳）':3,'習い事（小学生）':6,'習い事（中学生）':3,'習い事（高校生）':3,'塾（中学生）':3,'塾（高校生）':3,'部活動（中学生）':3,'部活動（高校生）':3};
  const period=years[name]||0;
  $('educationAnnualField')?.classList.toggle('hidden',isUniversity);
  $('educationUniversityFields')?.classList.toggle('hidden',!isUniversity);
@@ -530,7 +530,7 @@ window.addCategoryEntry=id=>{
   }else{
    const totalAmount=manToYen('catamount_education');
    if(totalAmount<=0){alert('合計教育費を入力してください。');return}
-   const periodYears={'幼稚園':3,'小学校':6,'中学校':3,'公立高校':3,'私立高校':3}[name]||1;
+   const periodYears={'幼稚園':3,'小学校':6,'中学校':3,'公立高校':3,'私立高校':3,'習い事（0〜2歳）':3,'習い事（3〜5歳）':3,'習い事（小学生）':6,'習い事（中学生）':3,'習い事（高校生）':3,'塾（中学生）':3,'塾（高校生）':3,'部活動（中学生）':3,'部活動（高校生）':3}[name]||1;
    const amount=totalAmount/periodYears;
    entry={...entry,name,amount,totalAmount,periodYears,type:'expense',owner:$('catchild_education').value};
   }
@@ -602,7 +602,7 @@ function calculate(){
   state.recurring.forEach(x=>{if(age>=x.start&&age<=x.end){let v=x.amount*(x.unit==='month'?12:1);if(x.type==='income'){income+=v;incomeDetails.push({name:x.name||'定期収入',amount:v,colorKey:/児童手当/.test(x.name||'')?'childAllowance':'other'})}else{expense+=v;expenseDetails.push({name:x.name||'定期支出',amount:v,colorKey:expenseColorKey(x.name)})}}});
   state.once.filter(x=>x.age===age).forEach(x=>{if(x.type==='income'){income+=x.amount;incomeDetails.push({name:x.name||'臨時収入',amount:x.amount,colorKey:/児童手当/.test(x.name||'')?'childAllowance':'other'})}else{expense+=x.amount;expenseDetails.push({name:x.name||'臨時支出',amount:x.amount,colorKey:expenseColorKey(x.name)})}});
   const personAgeFor=(owner)=>owner==='partner'?partner+yrs:owner==='child1'?(Number(p.child1)||4)+yrs:owner==='child2'?(Number(p.child2)||1)+yrs:age;
-  const educationBands={'幼稚園':[3,5],'小学校':[6,11],'中学校':[12,14],'公立高校':[15,17],'私立高校':[15,17],'国公立大学':[18,21],'文系私立':[18,21],'理系私立':[18,21]};
+  const educationBands={'幼稚園':[3,5],'小学校':[6,11],'中学校':[12,14],'公立高校':[15,17],'私立高校':[15,17],'国公立大学':[18,21],'文系私立':[18,21],'理系私立':[18,21],'習い事（0〜2歳）':[0,2],'習い事（3〜5歳）':[3,5],'習い事（小学生）':[6,11],'習い事（中学生）':[12,14],'習い事（高校生）':[15,17],'塾（中学生）':[12,14],'塾（高校生）':[15,17],'部活動（中学生）':[12,14],'部活動（高校生）':[15,17]};
   let universityEducationNeed=0;
   state.categories.forEach(x=>{
    const personAge=personAgeFor(x.owner||'main');
