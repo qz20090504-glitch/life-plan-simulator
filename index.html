@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#315f4b">
-<title>Life Plan Simulator v56</title>
+<title>Life Plan Simulator v60</title>
 <style>
 :root{--green:#315f4b;--green2:#477d62;--pale:#edf4ef;--bg:#f5f7f5;--ink:#24332b;--muted:#718078;--line:#dce5de;--red:#d96b61;--blue:#4b83b8;--gold:#d6a447}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans JP",sans-serif}
@@ -79,7 +79,7 @@ table{width:100%;border-collapse:collapse;font-size:12px;white-space:nowrap}th,t
 const $=id=>document.getElementById(id);
 const yen=n=>Number.isFinite(n)?Math.round(n).toLocaleString('ja-JP')+'円':'--';
 const num=id=>Number($(id).value)||0;
-const state={annual:[],recurring:[],once:[],assets:[],currentCash:0,categories:[],investment:{initialBalance:0,returnRate:3,annualContribution:0,contributionPlans:[],contributionStartAge:32,contributionEndAge:90,withdrawMode:'none',withdrawAge:65,withdrawYears:35,lumpAmount:0,fixedAmount:1200000,withdrawInflation:0,withdrawRate:4,withdrawalPlans:[],cashReserve:0},dc:{asOf:'2026-12',balance:0,returnRate:3,contributionStartAge:32,contributionEndAge:60,monthlyContribution:0,payoutMode:'lump',payoutStartAge:60,annuityYears:10,lumpPercent:50,serviceYears:30},memos:[],results:[]};
+const state={annual:[],recurring:[],once:[],assets:[],currentCash:0,categories:[],investment:{initialBalance:0,returnRate:3,annualContribution:0,contributionPlans:[],contributionStartAge:32,contributionEndAge:90,withdrawMode:'none',withdrawAge:65,withdrawYears:35,lumpAmount:0,fixedAmount:1200000,withdrawInflation:0,withdrawRate:4,withdrawalPlans:[],cashReserve:0},dc:{asOf:'2026-12',balance:0,returnRate:3,contributionStartAge:32,contributionEndAge:60,monthlyContribution:0,payoutMode:'lump',payoutStartAge:60,annuityYears:10,lumpPercent:50,serviceYears:30},memos:[],livingCouplePercent:100,results:[]};
 const inputIds=['startMonth','mainAge','partnerAge','endAge','child1','child2','returnRate','investStart','investEnd','returnTiming','retireAge','partnerRetireAge','retirePay','partnerRetirePay','pensionAge','pensionAmount','partnerPensionAge','partnerPensionAmount','dcBalance','dcContribution','dcStartAge','dcPayout'];
 function profile(){let p={};inputIds.forEach(id=>{const el=$(id);if(el)p[id]=el.value});return p}
 function applyProfile(p){inputIds.forEach(id=>{const el=$(id);if(el&&p[id]!==undefined)el.value=p[id]})}
@@ -106,7 +106,8 @@ function save(){
   return false;
  }
 }
-function load(){try{let d=JSON.parse(localStorage.getItem('lifePlanSimulatorV1'));if(d){applyProfile(d.profile||{});['annual','recurring','once','assets','categories'].forEach(k=>state[k]=d[k]||[]);state.memos=Array.isArray(d.memos)?d.memos:[];state.currentCash=Number(d.currentCash??state.assets.reduce((s,x)=>s+(Number(x.amount)||0),0))||0;state.investment=d.investment||state.investment;state.dc={...state.dc,...(d.dc||{})};state.memos=Array.isArray(d.memos)?d.memos:[];if(state.investment){const iv=state.investment;iv.configured=!!iv.configured||Number(iv.initialBalance)>0||Number(iv.annualContribution)>0||Number(iv.lumpAmount)>0||Number(iv.returnRate)!==3||(iv.withdrawMode&&iv.withdrawMode!=='none');if(iv.autoEducationWithdraw===undefined)iv.autoEducationWithdraw=true;if(!Array.isArray(iv.withdrawalPlans))iv.withdrawalPlans=[];if(iv.cashReserve===undefined)iv.cashReserve=0;if(iv.contributionStartAge===undefined)iv.contributionStartAge=Number($('mainAge')?.value)||32;if(iv.contributionEndAge===undefined)iv.contributionEndAge=Number($('endAge')?.value)||90}state.categories.forEach(x=>{if(x.category==='income'){x.type='income';x.categoryTitle='01. 収入（世帯主・配偶者）'}})}}catch(e){}}
+function load(){try{let d=JSON.parse(localStorage.getItem('lifePlanSimulatorV1'));if(d){applyProfile(d.profile||{});['annual','recurring','once','assets','categories'].forEach(k=>state[k]=d[k]||[]);state.memos=Array.isArray(d.memos)?d.memos:[];state.livingCouplePercent=Number(d.livingCouplePercent??100);state.currentCash=Number(d.currentCash??state.assets.reduce((s,x)=>s+(Number(x.amount)||0),0))||0;state.investment=d.investment||state.investment;state.dc={...state.dc,...(d.dc||{})};state.memos=Array.isArray(d.memos)?d.memos:[];if(state.investment){const iv=state.investment;iv.configured=!!iv.configured||Number(iv.initialBalance)>0||Number(iv.annualContribution)>0||Number(iv.lumpAmount)>0||Number(iv.returnRate)!==3||(iv.withdrawMode&&iv.withdrawMode!=='none');if(iv.autoEducationWithdraw===undefined)iv.autoEducationWithdraw=true;if(!Array.isArray(iv.withdrawalPlans))iv.withdrawalPlans=[];if(iv.cashReserve===undefined)iv.cashReserve=0;if(iv.contributionStartAge===undefined)iv.contributionStartAge=Number($('mainAge')?.value)||32;if(iv.contributionEndAge===undefined)iv.contributionEndAge=Number($('endAge')?.value)||90}state.categories.forEach(x=>{if(x.category==='income'){x.type='income';x.categoryTitle='01. 収入（世帯主・配偶者）'}})}}catch(e){}}
+window.updateLivingCouplePercent=value=>{state.livingCouplePercent=Math.min(100,Math.max(0,Number(value)||0));calculate();save()};
 function addRow(list,html){let div=document.createElement('div');div.innerHTML=html;list.appendChild(div)}
 function renderLists(){
  const annual=$('annualList'); if(annual) annual.innerHTML=state.annual.length?state.annual.map((x,i)=>`<div class="item"><div><b>${x.age}歳〜</b><div>${esc(x.name)}（${x.type==='income'?'収入':'支出'}）</div></div><div>${yen(x.amount)}</div><div></div><button class="danger" onclick="removeItem('annual',${i})">削除</button></div>`).join(''):'まだ登録されていません。';
@@ -248,7 +249,7 @@ function buildCategoryPages(){
    <div class="field"><label>年間金額（万円）</label><input id="catamount_${c.id}" type="number" min="0" step="0.1"></div>
    <div class="field"><label>開始年齢</label><input id="catstart_${c.id}" type="number" value="${Number($('mainAge').value)||32}"></div>
    <div class="field"><label>終了年齢</label><input id="catend_${c.id}" type="number" value="${Number($('endAge').value)||90}"></div>
-   ${c.id==='living'?`<div class="field"><label>物価上昇率（年間％）</label><input id="catinflation_${c.id}" type="number" step="0.1" value="0"></div>`:''}`;
+   ${c.id==='living'?`<div class="field"><label>物価上昇率（年間％）</label><input id="catinflation_${c.id}" type="number" step="0.1" value="0"></div><div class="field"><label>子ども全員が最終学歴を卒業し、夫婦のみになった後の日常生活費（上記日常生活費の割合％）</label><input id="livingCouplePercent" type="number" min="0" max="100" step="1" value="${Number(state.livingCouplePercent??100)}" oninput="updateLivingCouplePercent(this.value)"><small>第1子・第2子ともに22歳以上（私立理系大学卒業後を想定）になった年から適用します。100％なら変更なし。</small></div>`:''}`;
   }
   page.innerHTML=`<div class="panel"><h2>${c.title}</h2><p class="muted">${c.desc}</p><div class="grid2">${fields}</div>${['investment','dc','memo'].includes(c.id)?'':`<button onclick="addCategoryEntry('${c.id}')">このカテゴリーに追加</button>`}</div>
   ${c.id==='investment'?'':`<div class="panel"><h2>${c.id==='memo'?'保存したメモ':'登録済み項目'}</h2><div id="catentries_${c.id}"></div></div>`}`;
@@ -635,7 +636,11 @@ function calculate(){
    const yearsInCategory=Math.max(0,personAge-x.start);
    let v=x.amount;
    if(x.category==='income') v*=Math.pow(1+(Number(x.salaryGrowth)||0)/100,yearsInCategory);
-   if(x.category==='living') v*=Math.pow(1+(Number(x.inflationRate)||0)/100,yearsInCategory);
+   if(x.category==='living'){
+    v*=Math.pow(1+(Number(x.inflationRate)||0)/100,yearsInCategory);
+    const child1Age=Number(p.child1??4)+yrs, child2Age=Number(p.child2??1)+yrs;
+    if(child1Age>=22 && child2Age>=22) v*=Math.min(100,Math.max(0,Number(state.livingCouplePercent??100)))/100;
+   }
    if(x.type==='income'){income+=v;incomeDetails.push({name:x.name||'収入',amount:v,colorKey:x.category==='income'?(x.owner==='partner'?'partnerSalary':'mainSalary'):(/児童手当/.test(x.name||'')?'childAllowance':'other')})}else{expense+=v;expenseDetails.push({name:x.name||'支出',amount:v,colorKey:expenseCategoryColorKey(x.category,x.name)})}
   });
   const partnerAge=partner+yrs;
@@ -886,7 +891,7 @@ $('saveBtn').onclick=save;$('recalcBtn').onclick=()=>{graphEnabled=true;calculat
 $('resetBtn').onclick=()=>{
  if(!confirm('保存済みの家族情報・入力項目・資産データをすべて削除して初期状態に戻します。よろしいですか？'))return;
  try{localStorage.removeItem('lifePlanSimulatorV1');}catch(e){}
- state.annual=[];state.recurring=[];state.once=[];state.assets=[];state.currentCash=0;state.categories=[];state.memos=[];state.investment={initialBalance:0,returnRate:3,annualContribution:0,contributionPlans:[],contributionStartAge:32,contributionEndAge:90,withdrawMode:'none',withdrawAge:65,withdrawYears:35,lumpAmount:0,fixedAmount:1200000,withdrawInflation:0,withdrawRate:4,withdrawalPlans:[],cashReserve:0};state.results=[];
+ state.annual=[];state.recurring=[];state.once=[];state.assets=[];state.currentCash=0;state.categories=[];state.memos=[];state.livingCouplePercent=100;state.investment={initialBalance:0,returnRate:3,annualContribution:0,contributionPlans:[],contributionStartAge:32,contributionEndAge:90,withdrawMode:'none',withdrawAge:65,withdrawYears:35,lumpAmount:0,fixedAmount:1200000,withdrawInflation:0,withdrawRate:4,withdrawalPlans:[],cashReserve:0};state.results=[];
  const defaults={startMonth:'2027-01',mainAge:'32',partnerAge:'35',endAge:'90',child1:'4',child2:'1',returnRate:'3',investStart:'32',investEnd:'90',returnTiming:'start',retireAge:'60',partnerRetireAge:'60',retirePay:'0',partnerRetirePay:'0',pensionAge:'65',pensionAmount:'0',partnerPensionAge:'65',partnerPensionAmount:'0',dcBalance:'0',dcContribution:'0',dcStartAge:'65',dcPayout:'0'};
  applyProfile(defaults);
  graphEnabled=false;
@@ -898,7 +903,7 @@ $('resetBtn').onclick=()=>{
 inputIds.forEach(id=>{const el=$(id);if(el)el.addEventListener('change',()=>{calculate();save()})});
 $('exportBtn').onclick=()=>{let data={profile:profile(),...state};let blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='life-plan-backup.json';a.click();URL.revokeObjectURL(a.href)};
 $('importBtn').onclick=()=>$('fileInput').click();
-$('fileInput').onchange=e=>{let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let d=JSON.parse(r.result);applyProfile(d.profile||{});['annual','recurring','once','assets','categories'].forEach(k=>state[k]=d[k]||[]);state.memos=Array.isArray(d.memos)?d.memos:[];state.currentCash=Number(d.currentCash??state.assets.reduce((s,x)=>s+(Number(x.amount)||0),0))||0;state.investment={...state.investment,...(d.investment||{})};if(state.investment.contributionStartAge===undefined)state.investment.contributionStartAge=Number($('mainAge')?.value)||32;if(state.investment.contributionEndAge===undefined)state.investment.contributionEndAge=Number($('endAge')?.value)||90;ensureContributionPlans();renderLists();renderInvestmentContributionPlans();renderInvestmentRegistered();calculate();save();alert('データを読み込みました。')}catch(err){alert('JSONファイルを読み込めませんでした。')}};r.readAsText(f)};
+$('fileInput').onchange=e=>{let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let d=JSON.parse(r.result);applyProfile(d.profile||{});['annual','recurring','once','assets','categories'].forEach(k=>state[k]=d[k]||[]);state.memos=Array.isArray(d.memos)?d.memos:[];state.livingCouplePercent=Number(d.livingCouplePercent??100);state.currentCash=Number(d.currentCash??state.assets.reduce((s,x)=>s+(Number(x.amount)||0),0))||0;state.investment={...state.investment,...(d.investment||{})};if(state.investment.contributionStartAge===undefined)state.investment.contributionStartAge=Number($('mainAge')?.value)||32;if(state.investment.contributionEndAge===undefined)state.investment.contributionEndAge=Number($('endAge')?.value)||90;ensureContributionPlans();renderLists();renderInvestmentContributionPlans();renderInvestmentRegistered();calculate();save();alert('データを読み込みました。')}catch(err){alert('JSONファイルを読み込めませんでした。')}};r.readAsText(f)};
 load();ensureContributionPlans();renderLists();renderCurrentCash();buildCategoryPages();document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>activateTab(b));graphEnabled=false;calculate();
 </script>
 </body></html>
