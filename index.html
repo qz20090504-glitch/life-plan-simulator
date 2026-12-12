@@ -997,10 +997,11 @@ function drawChart(rows,hasAssets){
    expenseCumulative+=amount;
   });
  });
- s+=`<polyline points="${rows.map((r,i)=>`${x(i)},${yAsset(Number(r.closingBalance??r.balance)||0)}`).join(' ')}" fill="none" stroke="#EF4444" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>`;
- s+=`<polyline points="${rows.map((r,i)=>`${x(i)},${yAsset(Number(r.portfolioBalance)||0)}`).join(' ')}" fill="none" stroke="#2855A6" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="8 5"/>`;
- // 奨学金残債を差し引いた純資産。既存の総資産・運用資産・DCの線はそのまま維持する。
+ // 純資産線を先に描画する。総資産線と重なる区間でも赤線が紫線に隠れないよう、
+ // 既存の総資産（赤線）を最後に重ねて表示する。
  s+=`<polyline points="${rows.map((r,i)=>`${x(i)},${yAsset((Number(r.closingBalance??r.balance)||0)-(Number(r.scholarshipOutstanding)||0))}`).join(' ')}" fill="none" stroke="#8B5CF6" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>`;
+ s+=`<polyline points="${rows.map((r,i)=>`${x(i)},${yAsset(Number(r.portfolioBalance)||0)}`).join(' ')}" fill="none" stroke="#2855A6" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="8 5"/>`;
+ s+=`<polyline points="${rows.map((r,i)=>`${x(i)},${yAsset(Number(r.closingBalance??r.balance)||0)}`).join(' ')}" fill="none" stroke="#EF4444" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>`;
  // 現金残高がマイナスになる年は、総資産ライン上に警告マーカーを表示。
  rows.forEach((r,i)=>{if((Number(r.cashShortfall)||0)>0){s+=`<circle cx="${x(i)}" cy="${yAsset(Number(r.closingBalance??r.balance)||0)}" r="7" fill="#fff" stroke="#E98532" stroke-width="3"><title>${r.age}歳 現金不足：${Math.round(r.cashShortfall/10000).toLocaleString('ja-JP')}万円</title></circle>`;}});
  s+=`<polyline points="${rows.map((r,i)=>`${x(i)},${yAsset(Number(r.dcBalance)||0)}`).join(' ')}" fill="none" stroke="#38BDF8" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>`;
