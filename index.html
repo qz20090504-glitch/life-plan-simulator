@@ -56,7 +56,7 @@ table{width:100%;border-collapse:collapse;font-size:12px;white-space:nowrap}th,t
    <div class="chart-scroll" aria-label="グラフは左右にスクロールできます">
     <svg id="chart" class="chart" viewBox="0 0 1800 480" role="img" aria-label="ライフプラン推移グラフ"></svg>
    </div>
-   <div class="legend"><span><i class="dot" style="background:#A5BE45"></i>世帯主給与</span><span><i class="dot" style="background:#269B72"></i>配偶者給与</span><span><i class="dot" style="background:#8DBF70"></i>児童手当（2人分）</span><span><i class="dot" style="background:#62B5E5"></i>世帯主年金</span><span><i class="dot" style="background:#8AD8E8"></i>配偶者年金</span><span><i class="dot" style="background:#9AA59D"></i>その他収入</span><span><i class="dot" style="background:#F2C94C"></i>教育費</span><span><i class="dot" style="background:#F4B8C8"></i>自動車購入費</span><span><i class="dot" style="background:#B98252"></i>住まいの費用</span><span><i class="dot" style="background:#E98532"></i>日常生活費</span><span><i class="dot" style="background:#C85C85"></i>保険</span><span><i class="dot" style="background:#9AA59D"></i>その他支出</span><span><i class="dot" style="background:#EF4444"></i>総資産残高</span><span><i class="dot" style="background:#2855A6"></i>運用資産残高</span></div>
+   <div class="legend"><span><i class="dot" style="background:#A5BE45"></i>世帯主給与</span><span><i class="dot" style="background:#269B72"></i>配偶者給与</span><span><i class="dot" style="background:#8DBF70"></i>児童手当（2人分）</span><span><i class="dot" style="background:#62B5E5"></i>世帯主年金</span><span><i class="dot" style="background:#8AD8E8"></i>配偶者年金</span><span><i class="dot" style="background:#9AA59D"></i>その他収入</span><span><i class="dot" style="background:#F2C94C"></i>教育費</span><span><i class="dot" style="background:#F4B8C8"></i>自動車購入費</span><span><i class="dot" style="background:#B98252"></i>住まいの費用</span><span><i class="dot" style="background:#E98532"></i>日常生活費</span><span><i class="dot" style="background:#C85C85"></i>保険</span><span><i class="dot" style="background:#9AA59D"></i>その他支出</span><span><i class="dot" style="background:#EF4444"></i>総資産残高</span><span><i class="dot" style="background:#2855A6"></i>運用資産残高</span><span><i class="dot" style="background:#8B5CF6"></i>奨学金残債を差し引いた純資産</span></div>
    <div class="panel" style="margin-top:18px;box-shadow:none;border:1px solid var(--line)">
     <div class="section-head"><div><h3 style="margin:0">現金残高の推移</h3><div class="muted">銀行預金・普通預金・定期預金のみ（単位：万円）</div></div><span class="muted">開始年齢〜100歳以上</span></div>
     <div class="grid2" style="margin:10px 0 4px">
@@ -66,11 +66,11 @@ table{width:100%;border-collapse:collapse;font-size:12px;white-space:nowrap}th,t
     <div class="chart-scroll" aria-label="現金残高グラフは左右にスクロールできます"><svg id="cashChart" class="chart" viewBox="0 0 1800 320" role="img" aria-label="現金残高の推移グラフ"></svg></div>
     <div class="muted" style="font-size:12px">水色の折れ線が現金残高です。点をタップすると、その年齢の詳細を確認できます。現金不足が発生した場合はマイナスも表示します。</div>
    </div>
-   <div class="panel" style="margin-top:14px;box-shadow:none;border:1px solid var(--line)"><div class="section-head"><div><h3 style="margin:0">奨学金の状況</h3><div class="muted">大学費用の不足分として借り入れた金額と返済残高</div></div><span class="muted">家計負担として試算</span></div><div class="grid2"><div class="notice"><div class="muted">第1子の累計借入額</div><b id="scholarshipBorrowed1">0円</b></div><div class="notice"><div class="muted">第2子の累計借入額</div><b id="scholarshipBorrowed2">0円</b></div><div class="notice"><div class="muted">借入期間中の最大残債（2人合計）</div><b id="scholarshipOutstanding">0円</b></div><div class="notice"><div class="muted">年間返済額の最大（2人合計）</div><b id="scholarshipAnnualRepayment">0円</b></div></div></div>
+   <div class="panel" style="margin-top:14px;box-shadow:none;border:1px solid var(--line)"><div class="section-head"><div><h3 style="margin:0">奨学金の状況</h3><div class="muted">大学費用の不足分として借り入れた金額と返済残高。純資産グラフでは残債を総資産から差し引きます。</div></div><span class="muted">家計負担として試算</span></div><div class="grid2"><div class="notice"><div class="muted">第1子の累計借入額</div><b id="scholarshipBorrowed1">0円</b></div><div class="notice"><div class="muted">第2子の累計借入額</div><b id="scholarshipBorrowed2">0円</b></div><div class="notice"><div class="muted">借入期間中の最大残債（2人合計）</div><b id="scholarshipOutstanding">0円</b></div><div class="notice"><div class="muted">年間返済額の最大（2人合計）</div><b id="scholarshipAnnualRepayment">0円</b></div></div></div>
    <div id="ageDetail" class="notice" style="margin-top:14px"><b>年齢別の詳細</b><div class="muted">グラフ上の年齢または年齢別シミュレーションの行をタップすると、収入・支出・資産の内訳を確認できます。</div></div>
    <p class="muted">※入力された条件による概算です。税金・社会保険料・運用商品の価格変動などは、設定した金額や率に基づく簡易計算です。</p>
   </div>
-  <div class="panel"><h2>年齢別シミュレーション</h2><div class="table-wrap"><table><thead><tr><th>年</th><th>あなた</th><th>配偶者</th><th>第1子</th><th>第2子</th><th>年間収入</th><th>年間支出</th><th>年間収支</th><th>奨学金残債</th><th>年末資産</th></tr></thead><tbody id="resultRows"><tr><td colspan="10" class="empty">基本情報と金額を入力すると結果が表示されます。</td></tr></tbody></table></div></div>
+  <div class="panel"><h2>年齢別シミュレーション</h2><div class="table-wrap"><table><thead><tr><th>年</th><th>あなた</th><th>配偶者</th><th>第1子</th><th>第2子</th><th>年間収入</th><th>年間支出</th><th>年間収支</th><th>奨学金残債</th><th>年末総資産</th></tr></thead><tbody id="resultRows"><tr><td colspan="10" class="empty">基本情報と金額を入力すると結果が表示されます。</td></tr></tbody></table></div></div>
  </div>
  <div id="profile" class="tabpage hidden">
   <div class="panel"><h2>家族・シミュレーション期間</h2><div class="grid2">
@@ -926,6 +926,7 @@ function drawChart(rows,hasAssets){
  const balances=rows.map(r=>Number(r.closingBalance??r.balance)||0);
  const portfolios=rows.map(r=>Number(r.portfolioBalance)||0);
  const dcBalances=rows.map(r=>Number(r.dcBalance)||0);
+ const netBalances=rows.map(r=>(Number(r.closingBalance??r.balance)||0)-(Number(r.scholarshipOutstanding)||0));
 
  // 左軸の刻み幅は年間収支の規模に応じて500万円または1,000万円に自動調整。
  const flowMagnitude=Math.max(Math.max(...incomes,0),Math.max(...expenses,0));
@@ -938,7 +939,7 @@ function drawChart(rows,hasAssets){
 
  // 左右の軸は独立した目盛りを持ちながら、0の水平位置を揃える。
  // 年間収支の棒グラフは左軸の範囲、資産残高の折れ線は右軸の範囲で描画する。
- const maxBalance=Math.max(0,...balances,...dcBalances),minBalance=Math.min(0,...balances,...dcBalances);
+ const maxBalance=Math.max(0,...balances,...dcBalances,...netBalances),minBalance=Math.min(0,...balances,...dcBalances,...netBalances);
  const positiveFraction=plus/(plus+minus),negativeFraction=minus/(plus+minus);
  // 右軸の目盛り幅は資産残高に応じて自動調整する。
  // 1億円未満は2,000万円刻み、1億円以上は1億円刻み。
@@ -998,6 +999,8 @@ function drawChart(rows,hasAssets){
  });
  s+=`<polyline points="${rows.map((r,i)=>`${x(i)},${yAsset(Number(r.closingBalance??r.balance)||0)}`).join(' ')}" fill="none" stroke="#EF4444" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>`;
  s+=`<polyline points="${rows.map((r,i)=>`${x(i)},${yAsset(Number(r.portfolioBalance)||0)}`).join(' ')}" fill="none" stroke="#2855A6" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="8 5"/>`;
+ // 奨学金残債を差し引いた純資産。既存の総資産・運用資産・DCの線はそのまま維持する。
+ s+=`<polyline points="${rows.map((r,i)=>`${x(i)},${yAsset((Number(r.closingBalance??r.balance)||0)-(Number(r.scholarshipOutstanding)||0))}`).join(' ')}" fill="none" stroke="#8B5CF6" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>`;
  // 現金残高がマイナスになる年は、総資産ライン上に警告マーカーを表示。
  rows.forEach((r,i)=>{if((Number(r.cashShortfall)||0)>0){s+=`<circle cx="${x(i)}" cy="${yAsset(Number(r.closingBalance??r.balance)||0)}" r="7" fill="#fff" stroke="#E98532" stroke-width="3"><title>${r.age}歳 現金不足：${Math.round(r.cashShortfall/10000).toLocaleString('ja-JP')}万円</title></circle>`;}});
  s+=`<polyline points="${rows.map((r,i)=>`${x(i)},${yAsset(Number(r.dcBalance)||0)}`).join(' ')}" fill="none" stroke="#38BDF8" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>`;
@@ -1028,9 +1031,10 @@ DC税額：${Math.round((Number(r.dcTax)||0)/10000).toLocaleString('ja-JP')}万�
    if(i===0)s+=`<text x="${x(i)+10}" y="${yy-12}" font-size="14" fill="#2c6396" font-weight="bold">${Math.round(val/10000).toLocaleString('ja-JP')}万円</text>`;
    const pv=Number(r.portfolioBalance)||0,py=yAsset(pv);s+=`<circle cx="${x(i)}" cy="${py}" r="3.5" fill="#2f9b8f"><title>${r.age}歳 運用資産残高：${Math.round(pv/10000).toLocaleString('ja-JP')}万円</title></circle>`;
    const dv=Number(r.dcBalance)||0,dy=yAsset(dv);s+=`<circle cx="${x(i)}" cy="${dy}" r="3.5" fill="#38BDF8"><title>${r.age}歳 DC残高：${Math.round(dv/10000).toLocaleString('ja-JP')}万円</title></circle>`;
+   const nv=val-(Number(r.scholarshipOutstanding)||0),ny=yAsset(nv);s+=`<circle cx="${x(i)}" cy="${ny}" r="3.5" fill="#8B5CF6"><title>${r.age}歳 純資産（総資産－奨学金残債）：${Math.round(nv/10000).toLocaleString('ja-JP')}万円</title></circle>`;
   }
  });
- s+=`<text x="${L}" y="20" font-size="14" fill="#65756b">年間収入（内訳別・積み上げ）＋年間支出（−）</text><text x="${W-R}" y="20" text-anchor="end" font-size="14" fill="#4b83b8">赤線：現金＋運用資産＋DCの合計　青の破線：通常の運用資産　明るいブルー線：DC残高　橙丸：現金不足</text>`;
+ s+=`<text x="${L}" y="20" font-size="14" fill="#65756b">年間収入（内訳別・積み上げ）＋年間支出（−）</text><text x="${W-R}" y="20" text-anchor="end" font-size="14" fill="#4b83b8">赤線：現金＋運用資産＋DCの合計　紫線：総資産－奨学金残債（純資産）　青の破線：通常の運用資産　明るいブルー線：DC残高　橙丸：現金不足</text>`;
  // 各年齢の位置に透明なタップ領域を設け、グラフから詳細を開けるようにする。
  rows.forEach((r,i)=>{const left=Math.max(L,x(i)-Math.max(12,iw/rows.length/2));const right=Math.min(W-R,x(i)+Math.max(12,iw/rows.length/2));s+=`<rect x="${left}" y="${T}" width="${Math.max(1,right-left)}" height="${ih}" fill="transparent" data-chart-index="${i}" style="cursor:pointer"/>`;});
  svg.innerHTML=s;
