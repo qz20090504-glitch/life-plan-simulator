@@ -27,7 +27,7 @@ table{width:100%;border-collapse:collapse;font-size:12px;white-space:nowrap}th,t
 .notice{background:#f5f8f5;border-left:3px solid var(--green2);padding:11px 13px;border-radius:7px;font-size:12px;line-height:1.7;color:#53645a}
 .tabpage,.tabpage .panel,.tabpage .grid2{min-width:0;max-width:100%}.tabpage .grid2{width:100%}.tabpage .grid2>*{min-width:0;max-width:100%}.tabpage input,.tabpage select{display:block;width:100%;max-width:100%;min-width:0}.hidden{display:none!important}.actions{display:flex;gap:8px;flex-wrap:wrap}.empty{padding:22px;text-align:center;color:var(--muted);font-size:13px}
 @media(max-width:760px){.summary{grid-template-columns:repeat(2,1fr)}.layout{grid-template-columns:1fr}.side{position:static}.side nav{display:flex;overflow:auto;gap:5px}.side button{width:auto;white-space:nowrap}.grid2{grid-template-columns:1fr}.item{grid-template-columns:1fr 1fr}.item .field:first-child{grid-column:1/-1}.chart{height:480px;min-width:1500px}header{padding:16px}.wrap{margin:12px auto}}
-.detail-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0}.detail-grid section{background:#f7faf7;border:1px solid #dce7df;border-radius:10px;padding:10px}.detail-grid h4{margin:0 0 8px;color:#315f4b}.detail-line{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid #e1e9e3;font-size:14px}.detail-line:last-child{border-bottom:0}.detail-line b{text-align:right;white-space:nowrap}.detail-accordion{margin-top:10px;border:1px solid var(--line);border-radius:11px;background:#fff;overflow:hidden}.detail-accordion summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 14px;cursor:pointer;font-weight:700;color:var(--green);background:#f7faf7}.detail-accordion summary::-webkit-details-marker{display:none}.detail-accordion summary:after{content:"＋";font-size:18px;color:var(--green)}.detail-accordion[open] summary:after{content:"−"}.detail-accordion .accordion-body{padding:8px 14px 13px}.detail-total{font-weight:700;background:#f7faf7;border-radius:8px;padding:9px 10px;margin-top:8px;display:flex;justify-content:space-between;gap:12px}.detail-total b{white-space:nowrap}@media(max-width:600px){.detail-grid{grid-template-columns:1fr}}</style>
+.detail-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0}.detail-grid section{background:#f7faf7;border:1px solid #dce7df;border-radius:10px;padding:10px}.detail-grid h4{margin:0 0 8px;color:#315f4b}.detail-line{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid #e1e9e3;font-size:14px}.detail-line:last-child{border-bottom:0}.detail-line b{text-align:right;white-space:nowrap}.detail-accordion{margin-top:10px;border:1px solid var(--line);border-radius:11px;background:#fff;overflow:hidden}.detail-accordion summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 14px;cursor:pointer;font-weight:700;color:var(--green);background:#f7faf7}.detail-accordion summary::-webkit-details-marker{display:none}.detail-accordion summary:after{content:"＋";font-size:18px;color:var(--green)}.detail-accordion[open] summary:after{content:"−"}.detail-accordion .accordion-body{padding:8px 14px 13px}.detail-total{font-weight:700;background:#f7faf7;border-radius:8px;padding:9px 10px;margin-top:8px;display:flex;justify-content:space-between;gap:12px}.detail-total b{white-space:nowrap}.age-edu-accordion{border:1px solid var(--line);border-radius:10px;margin:8px 0;background:#fff;overflow:hidden}.age-edu-accordion summary{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;cursor:pointer;font-weight:700;color:var(--green);background:#f7faf7;list-style:none}.age-edu-accordion summary::-webkit-details-marker{display:none}.age-edu-accordion summary:after{content:'＋';margin-left:10px}.age-edu-accordion[open] summary:after{content:'−'}.age-edu-accordion summary small{font-weight:500;color:var(--muted);margin-left:auto}.age-edu-body{padding:8px 12px}.age-edu-row{display:grid;grid-template-columns:74px minmax(0,1fr);gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid #edf1ed}.age-edu-row:last-child{border-bottom:0}.age-edu-label{font-size:13px;font-weight:650;color:var(--ink)}.age-edu-fields{display:grid;grid-template-columns:minmax(0,1fr) minmax(130px,.65fr);gap:8px;min-width:0}.age-edu-fields input{width:100%;min-width:0}.age-edu-amount{display:flex;align-items:center;gap:5px}.age-edu-amount span{font-size:11px;color:var(--muted);white-space:nowrap}@media(max-width:600px){.detail-grid{grid-template-columns:1fr}.age-edu-row{grid-template-columns:1fr;gap:5px}.age-edu-fields{grid-template-columns:minmax(0,1fr) minmax(105px,.7fr)}}</style>
 </head>
 <body>
 <header>
@@ -103,6 +103,37 @@ function renderCurrentCash(){
  if(input)input.value=(Number(state.currentCash)||0)/10000;
  if(label)label.textContent='登録済みの現金残高：'+yen(Number(state.currentCash)||0);
 }
+const ageEducationTypes=[['lesson','習い事'],['cram','塾'],['club','部活動'],['other','その他']];
+window.renderAgeEducationEditor=()=>{
+ const host=$('ageEducationEditor');if(!host)return;
+ const owner=$('catchild_education')?.value||'child1';
+ const existing=state.categories.filter(x=>x.category==='education'&&x.ageSpecific&&x.owner===owner);
+ const lookup={};existing.forEach(x=>{lookup[`${x.age}_${x.ageType}`]=x});
+ host.innerHTML=Array.from({length:23},(_,age)=>{
+  const rows=ageEducationTypes.map(([key,label])=>{
+   const item=lookup[`${age}_${key}`]||{};
+   return `<div class="age-edu-row"><div class="age-edu-label">${label}</div><div class="age-edu-fields"><input id="ageEduName_${age}_${key}" aria-label="${age}歳の${label}の項目名" placeholder="例：ピアノ・水泳" value="${esc(item.itemName||'')}"><div class="age-edu-amount"><input id="ageEduAmount_${age}_${key}" aria-label="${age}歳の${label}の年間金額（万円）" type="number" min="0" step="0.1" placeholder="0" value="${item.amount?Number(item.amount)/10000:''}"><span>万円／年</span></div></div></div>`;
+  }).join('');
+  const total=existing.filter(x=>Number(x.age)===age).reduce((a,x)=>a+(Number(x.amount)||0),0);
+  return `<details class="age-edu-accordion"><summary><span>${age}歳</span><small>${total?yen(total)+'／年':'未入力'}</small></summary><div class="age-edu-body">${rows}</div></details>`;
+ }).join('');
+};
+window.saveAgeEducationEntries=()=>{
+ const owner=$('catchild_education')?.value||'child1';
+ state.categories=state.categories.filter(x=>!(x.category==='education'&&x.ageSpecific&&x.owner===owner));
+ for(let age=0;age<=22;age++){
+  for(const [key,label] of ageEducationTypes){
+   const itemName=$(`ageEduName_${age}_${key}`)?.value.trim()||label;
+   const amount=Math.max(0,Number($(`ageEduAmount_${age}_${key}`)?.value)||0)*10000;
+   if(amount>0){
+    state.categories.push({category:'education',categoryTitle:'04. 子どもの教育費',name:`${label}（${age}歳）`,itemName,age,ageType:key,ageSpecific:true,amount,type:'expense',owner});
+   }
+  }
+ }
+ renderCategoryEntries();renderAgeEducationEditor();calculate();save();
+ alert('年齢別の教育費を保存しました。');
+};
+
 window.saveScholarshipSettings=()=>{
  const minimumCash=Math.max(0,Number($('scholarshipMinimumCash')?.value)||0)*10000;
  const interestRate=Math.min(10,Math.max(0,Number($('scholarshipInterestRate')?.value)||0));
@@ -190,8 +221,8 @@ function buildCategoryPages(){
    <div class="field"><label>受給開始年齢（選択した人の年齢）</label><input id="catstart_pension" type="number" value="${Number($('mainAge').value)||32}"></div>
    <p class="muted">世帯主・配偶者それぞれの年齢を基準に、受給開始年齢以降の年間収入として計算します。複数の年金を登録することもできます。</p>`;
   }else if(c.id==='education'){
-   fields=`<div class="field"><label>対象の子ども</label><select id="catchild_education"><option value="child1">第1子</option><option value="child2">第2子</option></select></div>
-   <div class="field"><label>教育段階・大学の種類</label><select id="catname_education" onchange="updateEducationForm()">${['幼稚園','小学校','中学校','公立高校','私立高校','国公立大学','文系私立','理系私立','習い事（0〜2歳）','習い事（3〜5歳）','習い事（小学生）','習い事（中学生）','習い事（高校生）','塾（中学生）','塾（高校生）','部活動（中学生）','部活動（高校生）'].map(v=>`<option value="${v}">${v}</option>`).join('')}</select></div>
+   fields=`<div class="field"><label>対象の子ども</label><select id="catchild_education" onchange="renderAgeEducationEditor()"><option value="child1">第1子</option><option value="child2">第2子</option></select></div>
+   <div class="field"><label>教育段階・大学の種類</label><select id="catname_education" onchange="updateEducationForm()">${['幼稚園','小学校','中学校','公立高校','私立高校','国公立大学','文系私立','理系私立'].map(v=>`<option value="${v}">${v}</option>`).join('')}</select></div>
    <div id="educationAnnualField" class="field"><label id="educationAmountLabel">3年間の合計教育費（万円）</label><input id="catamount_education" type="number" min="0" step="0.1" placeholder="例：150"><p id="educationAmountHint" class="muted">入力した合計額を3年間で割り、1年あたりの平均額を毎年の支出として計算します。</p></div>
    <div id="educationUniversityFields" class="hidden">
     <h3>大学の学年別教育費</h3>
@@ -201,7 +232,7 @@ function buildCategoryPages(){
     <p class="muted">家賃・食費・光熱費・交通費など。自宅通学の場合は0円のままで構いません。</p>
     <div class="grid2">${[1,2,3,4].map(n=>`<div class="field"><label>${n}年目・年間諸経費（万円）</label><input id="awayYear${n}" type="number" min="0" step="0.1" placeholder="例：110"></div>`).join('')}</div>
    </div>
-   <p class="muted">学校費用・習い事・塾・部活動は、それぞれ対象期間の合計額を入力すると年平均に換算して計算します。習い事・塾・部活動は項目ごとに複数登録できます。大学は1〜4年目ごとに入力し、自宅外通学費も別に設定できます。</p>`;
+   <p class="muted">学校納付金は教育段階ごとに登録します。習い事・塾・部活動などは、下の年齢別入力欄から0〜22歳の各年齢ごとに年間金額を設定できます。大学は1〜4年目ごとに入力し、自宅外通学費も別に設定できます。</p>`;
   }else if(c.id==='regular'){
    fields=`<div class="field"><label>対象者</label><select id="catowner_regular"><option value="main">世帯主</option><option value="partner">配偶者</option><option value="child1">第1子</option><option value="child2">第2子</option></select></div>
    <div class="field"><label>項目名</label><input id="catname_regular" placeholder="例：習い事・保険料・副収入"></div>
@@ -270,11 +301,11 @@ function buildCategoryPages(){
    ${c.id==='living'?`<div class="field"><label>物価上昇率（年間％）</label><input id="catinflation_${c.id}" type="number" step="0.1" value="0"></div><div class="field"><label>子ども全員が最終学歴を卒業し、夫婦のみになった後の日常生活費（上記日常生活費の割合％）</label><input id="livingCouplePercent" type="number" min="0" max="100" step="1" value="${Number(state.livingCouplePercent??100)}" oninput="updateLivingCouplePercent(this.value)"><small>第1子・第2子ともに22歳以上（私立理系大学卒業後を想定）になった年から適用します。100％なら変更なし。</small></div>`:''}`;
   }
   page.innerHTML=`<div class="panel"><h2>${c.title}</h2><p class="muted">${c.desc}</p><div class="grid2">${fields}</div>${['investment','dc','memo'].includes(c.id)?'':`<button onclick="addCategoryEntry('${c.id}')">このカテゴリーに追加</button>`}</div>
-  ${c.id==='education'?`<div class="panel"><h2>大学費用・奨学金の設定</h2><p class="muted">大学費用の支払い後も、親の現金を原則300万円残すように、運用資産・親の現金を使い、それでも不足する分だけ奨学金を自動計上します。奨学金は大学の学費・自宅外通学費のみが対象です。</p><div class="grid2"><div class="field"><label>親が最低限確保する現金残高（万円）</label><input id="scholarshipMinimumCash" type="number" min="0" step="10" value="${(Number(state.scholarship?.minimumCash??3000000))/10000}"></div><div class="field"><label>奨学金の想定金利（年率％）</label><input id="scholarshipInterestRate" type="number" min="0" max="10" step="0.1" value="${Number(state.scholarship?.interestRate??1)}"></div><div class="field"><label>卒業後の返済期間（年）</label><select id="scholarshipRepaymentYears">${[5,10,12,15,18,20].map(n=>`<option value="${n}" ${(Number(state.scholarship?.repaymentYears??15)===n)?'selected':''}>${n}年</option>`).join('')}</select></div><div class="field"><label>返済開始年齢</label><input type="number" value="22" disabled></div></div><p class="muted">借入は大学在学中（18〜21歳）に必要額だけ発生し、22歳から返済する想定です。返済額は家計支出として計上します。金利1％は仮定値です。シミュレーション上は借入上限を設けず不足分を計上するため、実際の奨学金の借入上限・適用金利・審査結果とは異なる場合があります。0％にすれば無利子の想定になります。</p><button type="button" onclick="saveScholarshipSettings()">奨学金の設定を保存・再計算</button></div>`:''}
+  ${c.id==='education'?`<div class="panel"><h2>習い事・塾・部活動など（年齢別）</h2><p class="muted">第1子・第2子を選び、各年齢を開いて年間金額を入力してください。金額は万円単位です。各年齢で「習い事・塾・部活動・その他」をそれぞれ登録できます。複数の習い事などがある場合は、項目名にまとめて記入し、年間合計額を入力してください。</p><div id="ageEducationEditor"></div><button type="button" onclick="saveAgeEducationEntries()">年齢別の教育費を保存・再計算</button></div><div class="panel"><h2>大学費用・奨学金の設定</h2><p class="muted">大学費用の支払い後も、親の現金を原則300万円残すように、運用資産・親の現金を使い、それでも不足する分だけ奨学金を自動計上します。奨学金は大学の学費・自宅外通学費のみが対象です。</p><div class="grid2"><div class="field"><label>親が最低限確保する現金残高（万円）</label><input id="scholarshipMinimumCash" type="number" min="0" step="10" value="${(Number(state.scholarship?.minimumCash??3000000))/10000}"></div><div class="field"><label>奨学金の想定金利（年率％）</label><input id="scholarshipInterestRate" type="number" min="0" max="10" step="0.1" value="${Number(state.scholarship?.interestRate??1)}"></div><div class="field"><label>卒業後の返済期間（年）</label><select id="scholarshipRepaymentYears">${[5,10,12,15,18,20].map(n=>`<option value="${n}" ${(Number(state.scholarship?.repaymentYears??15)===n)?'selected':''}>${n}年</option>`).join('')}</select></div><div class="field"><label>返済開始年齢</label><input type="number" value="22" disabled></div></div><p class="muted">借入は大学在学中（18〜21歳）に必要額だけ発生し、22歳から返済する想定です。返済額は家計支出として計上します。金利1％は仮定値です。シミュレーション上は借入上限を設けず不足分を計上するため、実際の奨学金の借入上限・適用金利・審査結果とは異なる場合があります。0％にすれば無利子の想定になります。</p><button type="button" onclick="saveScholarshipSettings()">奨学金の設定を保存・再計算</button></div>`:''}
   ${c.id==='investment'?'':`<div class="panel"><h2>${c.id==='memo'?'保存したメモ':'登録済み項目'}</h2><div id="catentries_${c.id}"></div></div>`}`;
   host.appendChild(page);
  });
- renderCategoryEntries();renderInvestmentContributionPlans();renderInvestmentRegistered();renderWithdrawalPlans();renderDCForecast();renderMemos();
+ renderCategoryEntries();renderAgeEducationEditor();renderInvestmentContributionPlans();renderInvestmentRegistered();renderWithdrawalPlans();renderDCForecast();renderMemos();
  if($('invWithdrawMode'))$('invWithdrawMode').value=['none','fixed','installment','rate'].includes(state.investment.withdrawMode)?state.investment.withdrawMode:'none';
  if($('invFixedAmount'))$('invFixedAmount').value=(state.investment.fixedAmount||1200000)/10000;
  if($('invInflation'))$('invInflation').value=state.investment.withdrawInflation||0;
@@ -581,7 +612,7 @@ function renderCategoryEntries(){
    return;
   }
   const entries=state.categories.map((x,i)=>({...x,index:i})).filter(x=>x.category===c.id);
-  el.innerHTML=entries.length?entries.map(x=>`<div class="item"><div><b>${esc(x.name)}</b><div>${['income','pension','regular','oneoff'].includes(x.category)?({main:'世帯主',partner:'配偶者',child1:'第1子',child2:'第2子'}[x.owner]||'')+'・':''}${x.category==='education'?x.owner==='child2'?'第2子':'第1子':x.category==='oneoff'?x.personAge+'歳時':x.category==='pension'?x.start+'歳から':x.start+'〜'+x.end+'歳'}・${x.type==='income'?'収入':'支出'}${x.category==='income'?'・給与上昇率 '+(x.salaryGrowth||0)+'%/年':x.category==='living'?'・物価上昇率 '+(x.inflationRate||0)+'%/年':''}</div></div><div>${x.category==='education'&&Array.isArray(x.yearlyAmounts)?`教育費：${x.yearlyAmounts.map((v,i)=>`${i+1}年 ${yen(v)}`).join(' / ')}<br>自宅外：${(x.awayAmounts||[]).map((v,i)=>`${i+1}年 ${yen(v)}`).join(' / ')}`:x.category==='education'&&x.totalAmount?`合計 ${yen(x.totalAmount)}（${x.periodYears}年間）<br>年平均 ${yen(x.amount)} / 年`:`${yen(x.amount)} / 年`}</div><div></div><button class="danger" onclick="removeCategoryEntry(${x.index})">削除</button></div>`).join(''):'<div class="empty">このカテゴリーにはまだ項目がありません。</div>';
+  el.innerHTML=entries.length?entries.map(x=>`<div class="item"><div><b>${esc(x.name)}</b><div>${['income','pension','regular','oneoff'].includes(x.category)?({main:'世帯主',partner:'配偶者',child1:'第1子',child2:'第2子'}[x.owner]||'')+'・':''}${x.category==='education'?x.owner==='child2'?'第2子':'第1子':x.category==='oneoff'?x.personAge+'歳時':x.category==='pension'?x.start+'歳から':x.start+'〜'+x.end+'歳'}・${x.type==='income'?'収入':'支出'}${x.category==='income'?'・給与上昇率 '+(x.salaryGrowth||0)+'%/年':x.category==='living'?'・物価上昇率 '+(x.inflationRate||0)+'%/年':''}</div></div><div>${x.category==='education'&&x.ageSpecific?`${esc(x.itemName||x.name)}：${yen(x.amount)} / 年（${x.age}歳）`:x.category==='education'&&Array.isArray(x.yearlyAmounts)?`教育費：${x.yearlyAmounts.map((v,i)=>`${i+1}年 ${yen(v)}`).join(' / ')}<br>自宅外：${(x.awayAmounts||[]).map((v,i)=>`${i+1}年 ${yen(v)}`).join(' / ')}`:x.category==='education'&&x.totalAmount?`合計 ${yen(x.totalAmount)}（${x.periodYears}年間）<br>年平均 ${yen(x.amount)} / 年`:`${yen(x.amount)} / 年`}</div><div></div><button class="danger" onclick="removeCategoryEntry(${x.index})">削除</button></div>`).join(''):'<div class="empty">このカテゴリーにはまだ項目がありません。</div>';
  });
 }
 window.removeCategoryEntry=i=>{state.categories.splice(i,1);renderCategoryEntries();calculate();save()};
@@ -629,6 +660,10 @@ function calculate(){
   state.categories.forEach(x=>{
    const personAge=personAgeFor(x.owner||'main');
    if(x.category==='education'){
+    if(x.ageSpecific){
+     if(personAge===Number(x.age)){const childLabel=x.owner==='child2'?'第2子':'第1子';expense+=Number(x.amount)||0;expenseDetails.push({name:`${childLabel} ${x.age}歳 ${x.itemName||x.name}`,amount:Number(x.amount)||0,colorKey:'education'});}
+     return;
+    }
     const [lo,hi]=educationBands[x.name]||[99,100];
     if(personAge>=lo&&personAge<=hi){
      const childLabel=x.owner==='child2'?'第2子':'第1子';
