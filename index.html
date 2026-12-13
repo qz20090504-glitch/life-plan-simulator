@@ -58,13 +58,13 @@ table{width:100%;border-collapse:collapse;font-size:12px;white-space:nowrap}th,t
    </div>
    <div class="legend"><span><i class="dot" style="background:#A5BE45"></i>世帯主給与</span><span><i class="dot" style="background:#269B72"></i>配偶者給与</span><span><i class="dot" style="background:#8DBF70"></i>児童手当（2人分）</span><span><i class="dot" style="background:#62B5E5"></i>世帯主年金</span><span><i class="dot" style="background:#8AD8E8"></i>配偶者年金</span><span><i class="dot" style="background:#9AA59D"></i>その他収入</span><span><i class="dot" style="background:#F2C94C"></i>教育費</span><span><i class="dot" style="background:#F4B8C8"></i>自動車購入費</span><span><i class="dot" style="background:#B98252"></i>住まいの費用</span><span><i class="dot" style="background:#E98532"></i>日常生活費</span><span><i class="dot" style="background:#C85C85"></i>保険</span><span><i class="dot" style="background:#9AA59D"></i>その他支出</span><span><i class="dot" style="background:#EF4444"></i>現金残高</span><span><i class="dot" style="background:#2855A6"></i>運用資産残高</span><span><i class="dot" style="background:#38BDF8"></i>確定拠出年金</span><span><i class="dot" style="background:#8B5CF6"></i>奨学金残債（マイナス表示）</span></div>
    <div class="panel" style="margin-top:18px;box-shadow:none;border:1px solid var(--line)">
-    <div class="section-head"><div><h3 style="margin:0">現金残高の推移</h3><div class="muted">銀行預金・普通預金・定期預金のみ（単位：万円）</div></div><span class="muted">開始年齢〜100歳以上</span></div>
+    <div class="section-head"><div><h3 style="margin:0">現金残高・奨学金借入の推移</h3><div class="muted">折れ線：奨学金の大学費用充当を反映した年末現金残高／棒：その年の奨学金借入額（単位：万円）</div></div><span class="muted">開始年齢〜100歳以上</span></div>
     <div class="grid2" style="margin:10px 0 4px">
      <div class="notice"><div class="muted">現在の現金残高</div><b id="cashChartStart">--</b></div>
      <div class="notice"><div class="muted">シミュレーション中の最低残高</div><b id="cashChartMin">--</b></div>
     </div>
     <div class="chart-scroll" aria-label="現金残高グラフは左右にスクロールできます"><svg id="cashChart" class="chart" viewBox="0 0 1800 320" role="img" aria-label="現金残高の推移グラフ"></svg></div>
-    <div class="muted" style="font-size:12px">水色の折れ線が現金残高です。点をタップすると、その年齢の詳細を確認できます。現金不足が発生した場合はマイナスも表示します。</div>
+    <div class="muted" style="font-size:12px">赤い折れ線は大学費用への奨学金充当後の年末現金残高、紫の棒はその年の借入額です。借入額は現金残高に二重加算せず、大学費用の親負担を減らす形で反映しています。点や棒をタップすると、その年齢の詳細を確認できます。現金不足が発生した場合はマイナスも表示します。</div>
    </div>
    <div class="panel" style="margin-top:14px;box-shadow:none;border:1px solid var(--line)"><div class="section-head"><div><h3 style="margin:0">奨学金の状況</h3><div class="muted">大学費用の不足分として借り入れた金額と返済残高。純資産グラフでは残債を総資産から差し引きます。</div></div><span class="muted">家計負担として試算</span></div><div class="grid2"><div class="notice"><div class="muted">第1子の累計借入額</div><b id="scholarshipBorrowed1">0円</b></div><div class="notice"><div class="muted">第2子の累計借入額</div><b id="scholarshipBorrowed2">0円</b></div><div class="notice"><div class="muted">借入期間中の最大残債（2人合計）</div><b id="scholarshipOutstanding">0円</b></div><div class="notice"><div class="muted">年間返済額の最大（2人合計）</div><b id="scholarshipAnnualRepayment">0円</b></div></div></div>
    <div id="ageDetail" class="notice" style="margin-top:14px"><b>年齢別の詳細</b><div class="muted">グラフ上の年齢または年齢別シミュレーションの行をタップすると、収入・支出・資産の内訳を確認できます。</div></div>
@@ -896,22 +896,31 @@ function showAgeDetail(r){
 function escapeHtml(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function drawCashChart(rows){
  const svg=$('cashChart');if(!svg||!rows.length)return;
- const W=Math.max(1500,rows.length*34+150),H=320,L=100,R=90,T=28,B=48,iw=W-L-R,ih=H-T-B;
+ const W=Math.max(1500,rows.length*34+150),H=360,L=100,R=100,T=34,B=54,iw=W-L-R,ih=H-T-B;
  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.style.width=W+'px';svg.style.height=H+'px';
- const vals=rows.map(r=>Number(r.cashBalance)||0),max=Math.max(0,...vals),min=Math.min(0,...vals);
- const magnitude=Math.max(max,Math.abs(min));
+ const vals=rows.map(r=>Number(r.cashBalance)||0),borrowings=rows.map(r=>Number(r.scholarshipBorrowing)||0);
+ const max=Math.max(0,...vals),min=Math.min(0,...vals),magnitude=Math.max(max,Math.abs(min));
  const tick=magnitude<=5000000?500000:magnitude<=20000000?2000000:magnitude<=100000000?5000000:Math.ceil(magnitude/8/1000000)*1000000;
  const top=Math.max(tick,Math.ceil(max/tick)*tick),bottom=min<0?Math.floor(min/tick)*tick:0;
+ const maxBorrow=Math.max(0,...borrowings),borrowTop=maxBorrow>0?maxBorrow:1;
  const x=i=>L+(rows.length===1?iw/2:i/(rows.length-1)*iw);
  const y=v=>T+(top-v)/(top-bottom||1)*ih;
+ const barH=v=>maxBorrow===0?0:(v/borrowTop)*(ih*.34);
  let out='';
  for(let v=bottom;v<=top;v+=tick){const yy=y(v);out+=`<line x1="${L}" y1="${yy}" x2="${W-R}" y2="${yy}" stroke="${v===0?'#89958d':'#e5ebe6'}" stroke-width="${v===0?2:1}"/><text x="${L-12}" y="${yy+5}" text-anchor="end" font-size="14" fill="#65756b">${Math.round(v/10000).toLocaleString('ja-JP')}</text>`;}
  out+=`<text x="22" y="${T+ih/2}" transform="rotate(-90 22 ${T+ih/2})" text-anchor="middle" font-size="15" fill="#53645a">現金残高（万円）</text>`;
+ out+=`<text x="${W-20}" y="${T+ih/2}" transform="rotate(90 ${W-20} ${T+ih/2})" text-anchor="middle" font-size="13" fill="#8B5CF6">年間借入額（万円）</text>`;
+ out+=`<text x="${W-R+10}" y="${T+ih*.66+4}" font-size="12" fill="#8B5CF6">0</text><text x="${W-R+10}" y="${T+ih*.66-ih*.34+4}" font-size="12" fill="#8B5CF6">${Math.round(borrowTop/10000).toLocaleString('ja-JP')}</text>`;
  const every=Math.max(1,Math.ceil(rows.length/Math.max(1,Math.floor(iw/75))));
  rows.forEach((r,i)=>{if(i%every===0||i===rows.length-1)out+=`<text x="${x(i)}" y="${H-16}" text-anchor="middle" font-size="13" fill="#718078">${r.age}歳</text>`;});
- out+=`<polyline points="${rows.map((r,i)=>`${x(i)},${y(Number(r.cashBalance)||0)}`).join(' ')}" fill="none" stroke="#38BDF8" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>`;
- rows.forEach((r,i)=>{if(i===0||i===rows.length-1||i%Math.max(1,Math.ceil(rows.length/12))===0){const v=Number(r.cashBalance)||0;out+=`<circle cx="${x(i)}" cy="${y(v)}" r="4" fill="#38BDF8"><title>${r.age}歳：現金残高 ${Math.round(v/10000).toLocaleString('ja-JP')}万円</title></circle>`;}});
+ // Annual scholarship borrowing bars use a separate scale on the right axis.
+ const bw=Math.max(5,Math.min(18,iw/rows.length*.48));
+ rows.forEach((r,i)=>{const v=Number(r.scholarshipBorrowing)||0;if(v<=0)return;const h=barH(v),base=T+ih;out+=`<rect x="${x(i)-bw/2}" y="${base-h}" width="${bw}" height="${h}" rx="2" fill="#A78BFA" opacity=".85"><title>${r.age}歳：奨学金借入 ${Math.round(v/10000).toLocaleString('ja-JP')}万円</title></rect>`;});
+ out+=`<polyline points="${rows.map((r,i)=>`${x(i)},${y(Number(r.cashBalance)||0)}`).join(' ')}" fill="none" stroke="#EF4444" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>`;
+ rows.forEach((r,i)=>{if(i===0||i===rows.length-1||i%Math.max(1,Math.ceil(rows.length/12))===0){const v=Number(r.cashBalance)||0;out+=`<circle cx="${x(i)}" cy="${y(v)}" r="4" fill="#EF4444"><title>${r.age}歳：奨学金充当後の現金残高 ${Math.round(v/10000).toLocaleString('ja-JP')}万円</title></circle>`;}});
  rows.forEach((r,i)=>{const left=Math.max(L,x(i)-Math.max(12,iw/rows.length/2)),right=Math.min(W-R,x(i)+Math.max(12,iw/rows.length/2));out+=`<rect x="${left}" y="${T}" width="${Math.max(1,right-left)}" height="${ih}" fill="transparent" data-cash-chart-index="${i}" style="cursor:pointer"/>`;});
+ // Legend
+ out+=`<line x1="${L+8}" y1="${T+10}" x2="${L+38}" y2="${T+10}" stroke="#EF4444" stroke-width="4"/><text x="${L+45}" y="${T+15}" font-size="13" fill="#65756b">年末現金残高</text><rect x="${L+190}" y="${T+3}" width="13" height="14" rx="2" fill="#A78BFA"/><text x="${L+210}" y="${T+15}" font-size="13" fill="#65756b">年間奨学金借入額</text>`;
  svg.innerHTML=out;svg.querySelectorAll('[data-cash-chart-index]').forEach(el=>el.addEventListener('click',()=>showAgeDetail(rows[Number(el.dataset.cashChartIndex)])));
  const minRow=rows.reduce((a,b)=>(Number(b.cashBalance)||0)<(Number(a.cashBalance)||0)?b:a,rows[0]);
  const startEl=$('cashChartStart'),minEl=$('cashChartMin');if(startEl)startEl.textContent=yen(Number(rows[0].openingCashBalance??rows[0].cashBalance)||0);if(minEl)minEl.textContent=`${yen(Number(minRow.cashBalance)||0)}（${minRow.age}歳）`;
