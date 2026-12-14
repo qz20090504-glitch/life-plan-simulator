@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#315f4b">
-<title>Life Plan Simulator v72</title>
+<title>Life Plan Simulator v73</title>
 <style>
 :root{--green:#315f4b;--green2:#477d62;--pale:#edf4ef;--bg:#f5f7f5;--ink:#24332b;--muted:#718078;--line:#dce5de;--red:#d96b61;--blue:#4b83b8;--gold:#d6a447}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans JP",sans-serif}
@@ -27,11 +27,11 @@ table{width:100%;border-collapse:collapse;font-size:12px;white-space:nowrap}th,t
 .notice{background:#f5f8f5;border-left:3px solid var(--green2);padding:11px 13px;border-radius:7px;font-size:12px;line-height:1.7;color:#53645a}
 .tabpage,.tabpage .panel,.tabpage .grid2{min-width:0;max-width:100%}.tabpage .grid2{width:100%}.tabpage .grid2>*{min-width:0;max-width:100%}.tabpage input,.tabpage select{display:block;width:100%;max-width:100%;min-width:0}.hidden{display:none!important}.actions{display:flex;gap:8px;flex-wrap:wrap}.empty{padding:22px;text-align:center;color:var(--muted);font-size:13px}
 @media(max-width:760px){.summary{grid-template-columns:repeat(2,1fr)}.layout{grid-template-columns:1fr}.side{position:static}.side nav{display:flex;overflow:auto;gap:5px}.side button{width:auto;white-space:nowrap}.grid2{grid-template-columns:1fr}.item{grid-template-columns:1fr 1fr}.item .field:first-child{grid-column:1/-1}.chart{height:480px;min-width:1500px}header{padding:16px}.wrap{margin:12px auto}}
-.detail-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0}.detail-grid section{background:#f7faf7;border:1px solid #dce7df;border-radius:10px;padding:10px}.detail-grid h4{margin:0 0 8px;color:#315f4b}.detail-line{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid #e1e9e3;font-size:14px}.detail-line:last-child{border-bottom:0}.detail-line b{text-align:right;white-space:nowrap}.detail-accordion{margin-top:10px;border:1px solid var(--line);border-radius:11px;background:#fff;overflow:hidden}.detail-accordion summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 14px;cursor:pointer;font-weight:700;color:var(--green);background:#f7faf7}.detail-accordion summary::-webkit-details-marker{display:none}.detail-accordion summary:after{content:"＋";font-size:18px;color:var(--green)}.detail-accordion[open] summary:after{content:"−"}.detail-accordion .accordion-body{padding:8px 14px 13px}.detail-total{font-weight:700;background:#f7faf7;border-radius:8px;padding:9px 10px;margin-top:8px;display:flex;justify-content:space-between;gap:12px}.detail-total b{white-space:nowrap}.age-edu-accordion{border:1px solid var(--line);border-radius:10px;margin:8px 0;background:#fff;overflow:hidden}.age-edu-accordion summary{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;cursor:pointer;font-weight:700;color:var(--green);background:#f7faf7;list-style:none}.age-edu-accordion summary::-webkit-details-marker{display:none}.age-edu-accordion summary:after{content:'＋';margin-left:10px}.age-edu-accordion[open] summary:after{content:'−'}.age-edu-accordion summary small{font-weight:500;color:var(--muted);margin-left:auto}.age-edu-body{padding:8px 12px}.age-edu-row{display:grid;grid-template-columns:74px minmax(0,1fr);gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid #edf1ed}.age-edu-row:last-child{border-bottom:0}.age-edu-label{font-size:13px;font-weight:650;color:var(--ink)}.age-edu-fields{display:grid;grid-template-columns:minmax(0,1fr) minmax(130px,.65fr);gap:8px;min-width:0}.age-edu-fields input{width:100%;min-width:0}.age-edu-amount{display:flex;align-items:center;gap:5px}.age-edu-amount span{font-size:11px;color:var(--muted);white-space:nowrap}@media(max-width:600px){.detail-grid{grid-template-columns:1fr}.age-edu-row{grid-template-columns:1fr;gap:5px}.age-edu-fields{grid-template-columns:minmax(0,1fr) minmax(105px,.7fr)}}</style>
+.detail-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0}.detail-grid section{background:#f7faf7;border:1px solid #dce7df;border-radius:10px;padding:10px}.detail-grid h4{margin:0 0 8px;color:#315f4b}.detail-line{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid #e1e9e3;font-size:14px}.detail-line:last-child{border-bottom:0}.detail-line b{text-align:right;white-space:nowrap}.detail-accordion{margin-top:10px;border:1px solid var(--line);border-radius:11px;background:#fff;overflow:hidden}.detail-accordion summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 14px;cursor:pointer;font-weight:700;color:var(--green);background:#f7faf7}.detail-accordion summary::-webkit-details-marker{display:none}.detail-accordion summary:after{content:"＋";font-size:18px;color:var(--green)}.detail-accordion[open] summary:after{content:"−"}.detail-accordion .accordion-body{padding:8px 14px 13px}.detail-total{font-weight:700;background:#f7faf7;border-radius:8px;padding:9px 10px;margin-top:8px;display:flex;justify-content:space-between;gap:12px}.detail-total b{white-space:nowrap}.age-edu-accordion{border:1px solid var(--line);border-radius:10px;margin:8px 0;background:#fff;overflow:hidden}.age-edu-accordion summary{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;cursor:pointer;font-weight:700;color:var(--green);background:#f7faf7;list-style:none}.age-edu-accordion summary::-webkit-details-marker{display:none}.age-edu-accordion summary:after{content:'＋';margin-left:10px}.age-edu-accordion[open] summary:after{content:'−'}.age-edu-accordion summary small{font-weight:500;color:var(--muted);margin-left:auto}.age-edu-body{padding:8px 12px}.age-edu-row{display:grid;grid-template-columns:74px minmax(0,1fr);gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid #edf1ed}.age-edu-row:last-child{border-bottom:0}.age-edu-label{font-size:13px;font-weight:650;color:var(--ink)}.age-edu-fields{display:grid;grid-template-columns:minmax(0,1fr) minmax(130px,.65fr);gap:8px;min-width:0}.age-edu-fields input{width:100%;min-width:0}.age-edu-amount{display:flex;align-items:center;gap:5px}.age-edu-amount span{font-size:11px;color:var(--muted);white-space:nowrap}@media(max-width:600px){.detail-grid{grid-template-columns:1fr}.age-edu-row{grid-template-columns:1fr;gap:5px}.age-edu-fields{grid-template-columns:minmax(0,1fr) minmax(105px,.7fr)}}.age-edu-owner-tabs,.age-edu-stage-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 14px}.age-edu-owner-tabs button,.age-edu-stage-tabs button{flex:1;min-width:105px}.age-edu-entry-form{background:#f7faf7;border:1px solid #dce7df;border-radius:12px;padding:13px;margin:12px 0 18px}.age-edu-entry-form h3{margin:0 0 12px;font-size:15px}.age-edu-saved-item{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid #edf1ed}.age-edu-saved-item small{display:block;color:var(--muted);font-size:12px;margin-top:4px}.age-edu-saved-item .actions{flex-wrap:nowrap}.age-edu-saved-item button{padding:8px 10px}@media(max-width:520px){.age-edu-saved-item{align-items:flex-start;flex-direction:column}.age-edu-saved-item .actions{width:100%}.age-edu-saved-item .actions button{flex:1}}</style>
 </head>
 <body>
 <header>
- <div><h1>Life Plan Simulator v72</h1><p>家族の未来と、100歳までのお金の流れを見える化</p></div>
+ <div><h1>Life Plan Simulator v73</h1><p>家族の未来と、100歳までのお金の流れを見える化</p></div>
  <div class="actions"><button class="secondary" id="exportBtn">JSONバックアップ</button><button class="secondary" id="importBtn">読込</button><button class="danger" id="resetBtn">データリセット</button><button id="saveBtn">保存する</button><input type="file" id="fileInput" accept=".json,application/json" class="hidden"></div>
 </header>
 <div class="wrap">
@@ -103,36 +103,62 @@ function renderCurrentCash(){
  if(input)input.value=(Number(state.currentCash)||0)/10000;
  if(label)label.textContent='登録済みの現金残高：'+yen(Number(state.currentCash)||0);
 }
-const ageEducationTypes=[['lesson','習い事'],['cram','塾'],['club','部活動'],['other','その他']];
+const ageEducationStages={
+ kindergarten:{label:'幼稚園',min:3,max:5,types:[['lesson','習い事']]},
+ elementary:{label:'小学校',min:6,max:11,types:[['lesson','習い事']]},
+ junior:{label:'中学校',min:12,max:14,types:[['lesson','習い事'],['cram','塾'],['club','部活動']]},
+ high:{label:'高校',min:15,max:17,types:[['lesson','習い事'],['cram','塾'],['club','部活動']]}
+};
+let ageEducationOwner='child1',ageEducationStage='kindergarten',ageEducationEditingIndex=-1;
+window.selectAgeEducationOwner=(owner)=>{ageEducationOwner=owner;ageEducationEditingIndex=-1;renderAgeEducationEditor()};
+window.selectAgeEducationStage=(stage)=>{ageEducationStage=stage;ageEducationEditingIndex=-1;renderAgeEducationEditor()};
 window.renderAgeEducationEditor=()=>{
  const host=$('ageEducationEditor');if(!host)return;
- const owner=$('catchild_education')?.value||'child1';
- const existing=state.categories.filter(x=>x.category==='education'&&x.ageSpecific&&x.owner===owner);
- const lookup={};existing.forEach(x=>{lookup[`${x.age}_${x.ageType}`]=x});
- host.innerHTML=Array.from({length:23},(_,age)=>{
-  const rows=ageEducationTypes.map(([key,label])=>{
-   const item=lookup[`${age}_${key}`]||{};
-   return `<div class="age-edu-row"><div class="age-edu-label">${label}</div><div class="age-edu-fields"><input id="ageEduName_${age}_${key}" aria-label="${age}歳の${label}の項目名" placeholder="例：ピアノ・水泳" value="${esc(item.itemName||'')}"><div class="age-edu-amount"><input id="ageEduAmount_${age}_${key}" aria-label="${age}歳の${label}の年間金額（万円）" type="number" min="0" step="0.1" placeholder="0" value="${item.amount?Number(item.amount)/10000:''}"><span>万円／年</span></div></div></div>`;
-  }).join('');
-  const total=existing.filter(x=>Number(x.age)===age).reduce((a,x)=>a+(Number(x.amount)||0),0);
-  return `<details class="age-edu-accordion"><summary><span>${age}歳</span><small>${total?yen(total)+'／年':'未入力'}</small></summary><div class="age-edu-body">${rows}</div></details>`;
- }).join('');
+ const stage=ageEducationStages[ageEducationStage]||ageEducationStages.kindergarten;
+ const rows=state.categories.map((x,index)=>({x,index})).filter(({x})=>x.category==='education'&&x.ageSpecific&&x.owner===ageEducationOwner&&Number(x.age)>=stage.min&&Number(x.age)<=stage.max).sort((a,b)=>Number(a.x.age)-Number(b.x.age)||String(a.x.itemName||'').localeCompare(String(b.x.itemName||''),'ja'));
+ const legacy=state.categories.map((x,index)=>({x,index})).filter(({x})=>x.category==='education'&&x.ageSpecific&&x.owner===ageEducationOwner&&Number(x.age)<=2);
+ const stageButtons=Object.entries(ageEducationStages).map(([key,v])=>`<button type="button" class="${key===ageEducationStage?'':'secondary'}" onclick="selectAgeEducationStage('${key}')">${v.label}</button>`).join('');
+ const ageOptions=Array.from({length:stage.max-stage.min+1},(_,i)=>stage.min+i).map(age=>`<option value="${age}">${age}歳</option>`).join('');
+ host.innerHTML=`
+  <div class="age-edu-owner-tabs"><button type="button" class="${ageEducationOwner==='child1'?'':'secondary'}" onclick="selectAgeEducationOwner('child1')">第1子</button><button type="button" class="${ageEducationOwner==='child2'?'':'secondary'}" onclick="selectAgeEducationOwner('child2')">第2子</button></div>
+  <div class="age-edu-stage-tabs">${stageButtons}</div>
+  <div class="age-edu-entry-form">
+   <h3>${stage.label}の費用を登録</h3>
+   <div class="grid2">
+    <div class="field"><label>年齢</label><select id="ageEduNewAge">${ageOptions}</select></div>
+    <div class="field"><label>費用の種類</label><select id="ageEduNewType">${stage.types.map(([key,label])=>`<option value="${key}">${label}</option>`).join('')}</select></div>
+    <div class="field"><label>習い事・塾・部活動の名称</label><input id="ageEduNewName" placeholder="例：ピアノ、水泳、英語塾"></div>
+    <div class="field"><label>年間金額（万円）</label><input id="ageEduNewAmount" type="number" min="0" step="0.1" placeholder="例：12"></div>
+   </div>
+   <div class="actions"><button type="button" onclick="addAgeEducationEntry()">${ageEducationEditingIndex>=0?'変更を保存':'登録する'}</button>${ageEducationEditingIndex>=0?'<button type="button" class="secondary" onclick="cancelAgeEducationEdit()">編集をキャンセル</button>':''}</div>
+  </div>
+  <h3>${stage.label}の登録済み項目</h3>
+  ${rows.length?rows.map(({x,index})=>`<div class="age-edu-saved-item"><div><b>${Number(x.age)}歳・${esc(x.itemName||x.name)}</b><small>${esc(({lesson:'習い事',cram:'塾',club:'部活動',other:'その他'})[x.ageType]||'習い事')} ・ ${yen(Number(x.amount)||0)}／年</small></div><div class="actions"><button type="button" class="secondary" onclick="editAgeEducationEntry(${index})">編集</button><button type="button" class="danger" onclick="deleteAgeEducationEntry(${index})">削除</button></div></div>`).join(''):'<div class="empty">まだ登録されていません。</div>'}
+  ${legacy.length?`<p class="muted">※0〜2歳の既存登録 ${legacy.length}件は、従来どおりシミュレーションに反映されています。</p>`:''}`;
 };
-window.saveAgeEducationEntries=()=>{
- const owner=$('catchild_education')?.value||'child1';
- state.categories=state.categories.filter(x=>!(x.category==='education'&&x.ageSpecific&&x.owner===owner));
- for(let age=0;age<=22;age++){
-  for(const [key,label] of ageEducationTypes){
-   const itemName=$(`ageEduName_${age}_${key}`)?.value.trim()||label;
-   const amount=Math.max(0,Number($(`ageEduAmount_${age}_${key}`)?.value)||0)*10000;
-   if(amount>0){
-    state.categories.push({category:'education',categoryTitle:'04. 子どもの教育費',name:`${label}（${age}歳）`,itemName,age,ageType:key,ageSpecific:true,amount,type:'expense',owner});
-   }
-  }
- }
- renderCategoryEntries();renderAgeEducationEditor();calculate();save();
- alert('年齢別の教育費を保存しました。');
+window.addAgeEducationEntry=()=>{
+ const age=Number($('ageEduNewAge')?.value),type=$('ageEduNewType')?.value||'lesson',itemName=$('ageEduNewName')?.value.trim(),amount=Math.max(0,Number($('ageEduNewAmount')?.value)||0)*10000;
+ if(!itemName){alert('項目名を入力してください。');return}
+ if(!(amount>0)){alert('年間金額を入力してください。');return}
+ const stage=ageEducationStages[ageEducationStage];
+ if(!stage||age<stage.min||age>stage.max){alert('年齢を確認してください。');return}
+ const entry={category:'education',categoryTitle:'04. 子どもの教育費',name:`${({lesson:'習い事',cram:'塾',club:'部活動'})[type]||'教育費'}（${age}歳）`,itemName,age,ageType:type,ageSpecific:true,amount,type:'expense',owner:ageEducationOwner};
+ if(ageEducationEditingIndex>=0&&state.categories[ageEducationEditingIndex])state.categories[ageEducationEditingIndex]=entry;else state.categories.push(entry);
+ ageEducationEditingIndex=-1;renderCategoryEntries();renderAgeEducationEditor();calculate();save();
 };
+window.editAgeEducationEntry=(index)=>{
+ const x=state.categories[index];if(!x)return;
+ ageEducationEditingIndex=index;ageEducationOwner=x.owner||'child1';
+ ageEducationStage=Number(x.age)<=5?'kindergarten':Number(x.age)<=11?'elementary':Number(x.age)<=14?'junior':'high';
+ renderAgeEducationEditor();
+ if($('ageEduNewAge'))$('ageEduNewAge').value=String(x.age);
+ if($('ageEduNewType'))$('ageEduNewType').value=x.ageType||'lesson';
+ if($('ageEduNewName'))$('ageEduNewName').value=x.itemName||x.name||'';
+ if($('ageEduNewAmount'))$('ageEduNewAmount').value=(Number(x.amount)||0)/10000;
+};
+window.cancelAgeEducationEdit=()=>{ageEducationEditingIndex=-1;renderAgeEducationEditor()};
+window.deleteAgeEducationEntry=(index)=>{if(!confirm('この教育費項目を削除しますか？'))return;state.categories.splice(index,1);ageEducationEditingIndex=-1;renderCategoryEntries();renderAgeEducationEditor();calculate();save()};
+window.saveAgeEducationEntries=()=>{calculate();save();alert('習い事・塾・部活動の登録内容を保存しました。')};
 
 window.deleteScholarshipSettings=()=>{
  if(!confirm('奨学金の設定を削除しますか？借入予定額・最低現金残高・金利・返済期間の設定が解除されます。'))return;
@@ -289,7 +315,7 @@ function buildCategoryPages(){
    <div class="field"><label>受給開始年齢（選択した人の年齢）</label><input id="catstart_pension" type="number" value="${Number($('mainAge').value)||32}"></div>
    <p class="muted">世帯主・配偶者それぞれの年齢を基準に、受給開始年齢以降の年間収入として計算します。複数の年金を登録することもできます。</p>`;
   }else if(c.id==='education'){
-   fields=`<div class="field"><label>対象の子ども</label><select id="catchild_education" onchange="renderAgeEducationEditor()"><option value="child1">第1子</option><option value="child2">第2子</option></select></div>
+   fields=`<div class="field"><label>学校納付金・大学費用の対象</label><select id="catchild_education"><option value="child1">第1子</option><option value="child2">第2子</option></select></div>
    <div class="field"><label>教育段階・大学の種類</label><select id="catname_education" onchange="updateEducationForm()">${['幼稚園','小学校','中学校','公立高校','私立高校','国公立大学','文系私立','理系私立'].map(v=>`<option value="${v}">${v}</option>`).join('')}</select></div>
    <div id="educationAnnualField" class="field"><label id="educationAmountLabel">3年間の合計教育費（万円）</label><input id="catamount_education" type="number" min="0" step="0.1" placeholder="例：150"><p id="educationAmountHint" class="muted">入力した合計額を3年間で割り、1年あたりの平均額を毎年の支出として計算します。</p></div>
    <div id="educationUniversityFields" class="hidden">
@@ -300,7 +326,7 @@ function buildCategoryPages(){
     <p class="muted">家賃・食費・光熱費・交通費など。自宅通学の場合は0円のままで構いません。</p>
     <div class="grid2">${[1,2,3,4].map(n=>`<div class="field"><label>${n}年目・年間諸経費（万円）</label><input id="awayYear${n}" type="number" min="0" step="0.1" placeholder="例：110"></div>`).join('')}</div>
    </div>
-   <p class="muted">学校納付金は教育段階ごとに登録します。習い事・塾・部活動などは、下の年齢別入力欄から0〜22歳の各年齢ごとに年間金額を設定できます。大学は1〜4年目ごとに入力し、自宅外通学費も別に設定できます。</p>`;
+   <p class="muted">学校納付金は対象の子どもを選択して教育段階ごとに登録します。習い事・塾・部活動は、下の子ども別・学校段階別の入力欄から複数登録できます。大学は1〜4年目ごとに入力し、自宅外通学費も別に設定できます。</p>`;
   }else if(c.id==='regular'){
    fields=`<div class="field"><label>対象者</label><select id="catowner_regular"><option value="main">世帯主</option><option value="partner">配偶者</option><option value="child1">第1子</option><option value="child2">第2子</option></select></div>
    <div class="field"><label>項目名</label><input id="catname_regular" placeholder="例：習い事・保険料・副収入"></div>
@@ -369,7 +395,7 @@ function buildCategoryPages(){
    ${c.id==='living'?`<div class="field"><label>物価上昇率（年間％）</label><input id="catinflation_${c.id}" type="number" step="0.1" value="0"></div><div class="field"><label>子ども全員が最終学歴を卒業し、夫婦のみになった後の日常生活費（上記日常生活費の割合％）</label><input id="livingCouplePercent" type="number" min="0" max="100" step="1" value="${Number(state.livingCouplePercent??100)}" oninput="updateLivingCouplePercent(this.value)"><small>第1子・第2子ともに22歳以上（私立理系大学卒業後を想定）になった年から適用します。100％なら変更なし。</small></div>`:''}`;
   }
   page.innerHTML=`<div class="panel"><h2>${c.title}</h2><p class="muted">${c.desc}</p><div class="grid2">${fields}</div>${['medical','investment','dc','memo'].includes(c.id)?'':`<button onclick="addCategoryEntry('${c.id}')">このカテゴリーに追加</button>`}</div>
-  ${c.id==='education'?`<div class="panel"><h2>習い事・塾・部活動など（年齢別）</h2><p class="muted">第1子・第2子を選び、各年齢を開いて年間金額を入力してください。金額は万円単位です。各年齢で「習い事・塾・部活動・その他」をそれぞれ登録できます。複数の習い事などがある場合は、項目名にまとめて記入し、年間合計額を入力してください。</p><div id="ageEducationEditor"></div><button type="button" onclick="saveAgeEducationEntries()">年齢別の教育費を保存・再計算</button></div><div class="panel"><h2>大学費用・奨学金の設定</h2><p class="muted">大学4年間の借入予定総額と最低現金残高・金利・返済期間を設定できます。下の年度別配分を保存すると、各年度の現金・資産運用・奨学金の指定額を優先して反映します。配分未設定の場合は従来の自動計算を使います。</p><div class="grid2"><div class="field"><label>第1子：大学4年間の借入予定総額（万円）</label><input id="scholarshipPlanned1" type="number" min="0" step="10" value="${(Number(state.scholarship?.plannedBorrowing1)||0)/10000}" placeholder="例：300"></div><div class="field"><label>第2子：大学4年間の借入予定総額（万円）</label><input id="scholarshipPlanned2" type="number" min="0" step="10" value="${(Number(state.scholarship?.plannedBorrowing2)||0)/10000}" placeholder="例：300"></div><div class="field"><label>親が最低限確保する現金残高（万円）</label><input id="scholarshipMinimumCash" type="number" min="0" step="10" value="${(Number(state.scholarship?.minimumCash??3000000))/10000}"></div><div class="field"><label>奨学金の想定金利（年率％）</label><input id="scholarshipInterestRate" type="number" min="0" max="10" step="0.1" value="${Number(state.scholarship?.interestRate??1)}"></div><div class="field"><label>卒業後の返済期間（年）</label><select id="scholarshipRepaymentYears">${[5,10,12,15,18,20].map(n=>`<option value="${n}" ${(Number(state.scholarship?.repaymentYears??15)===n)?'selected':''}>${n}年</option>`).join('')}</select></div><div class="field"><label>返済開始年齢</label><input type="number" value="22" disabled></div></div><p class="muted">入力した借入予定総額を上限として、大学在学中（18〜21歳）の大学費用へ優先的に充当します。奨学金で賄った後の残額を運用資産から取り崩し、それでも残る分を親の現金から支払います。借入上限を超える費用は、運用資産・親の現金で賄えない場合に未充当額として残ります。22歳から返済し、返済額は家計支出に計上します。金利は仮定値です。</p><button type="button" onclick="saveScholarshipSettings()">奨学金の設定を保存・再計算</button></div><div class="panel"><h2>大学4年間の資金配分</h2><p class="muted">第1子・第2子それぞれ19歳になる年の年末現金残高・資産運用残高を確認し、大学4年間（18〜21歳）の各年度について支払方法を指定します。初期状態は従来の自動計算です。ここで配分を保存すると、入力した年度別配分を優先してシミュレーションします。</p><div id="universityAllocationEditor"></div></div>`:''}
+  ${c.id==='education'?`<div class="panel"><h2>習い事・塾・部活動</h2><p class="muted">第1子・第2子を選び、幼稚園・小学校・中学校・高校の順に学校段階を選択して登録します。年齢・項目名・年間金額を1件ずつ登録でき、習い事・塾・部活動は複数登録できます。幼稚園・小学校は習い事のみ、中学校・高校は習い事・塾・部活動を登録できます。金額は万円単位です。</p><div id="ageEducationEditor"></div><button type="button" class="secondary" onclick="saveAgeEducationEntries()">登録内容を保存・再計算</button></div><div class="panel"><h2>大学費用・奨学金の設定</h2><p class="muted">大学4年間の借入予定総額と最低現金残高・金利・返済期間を設定できます。下の年度別配分を保存すると、各年度の現金・資産運用・奨学金の指定額を優先して反映します。配分未設定の場合は従来の自動計算を使います。</p><div class="grid2"><div class="field"><label>第1子：大学4年間の借入予定総額（万円）</label><input id="scholarshipPlanned1" type="number" min="0" step="10" value="${(Number(state.scholarship?.plannedBorrowing1)||0)/10000}" placeholder="例：300"></div><div class="field"><label>第2子：大学4年間の借入予定総額（万円）</label><input id="scholarshipPlanned2" type="number" min="0" step="10" value="${(Number(state.scholarship?.plannedBorrowing2)||0)/10000}" placeholder="例：300"></div><div class="field"><label>親が最低限確保する現金残高（万円）</label><input id="scholarshipMinimumCash" type="number" min="0" step="10" value="${(Number(state.scholarship?.minimumCash??3000000))/10000}"></div><div class="field"><label>奨学金の想定金利（年率％）</label><input id="scholarshipInterestRate" type="number" min="0" max="10" step="0.1" value="${Number(state.scholarship?.interestRate??1)}"></div><div class="field"><label>卒業後の返済期間（年）</label><select id="scholarshipRepaymentYears">${[5,10,12,15,18,20].map(n=>`<option value="${n}" ${(Number(state.scholarship?.repaymentYears??15)===n)?'selected':''}>${n}年</option>`).join('')}</select></div><div class="field"><label>返済開始年齢</label><input type="number" value="22" disabled></div></div><p class="muted">入力した借入予定総額を上限として、大学在学中（18〜21歳）の大学費用へ優先的に充当します。奨学金で賄った後の残額を運用資産から取り崩し、それでも残る分を親の現金から支払います。借入上限を超える費用は、運用資産・親の現金で賄えない場合に未充当額として残ります。22歳から返済し、返済額は家計支出に計上します。金利は仮定値です。</p><button type="button" onclick="saveScholarshipSettings()">奨学金の設定を保存・再計算</button></div><div class="panel"><h2>大学4年間の資金配分</h2><p class="muted">第1子・第2子それぞれ19歳になる年の年末現金残高・資産運用残高を確認し、大学4年間（18〜21歳）の各年度について支払方法を指定します。初期状態は従来の自動計算です。ここで配分を保存すると、入力した年度別配分を優先してシミュレーションします。</p><div id="universityAllocationEditor"></div></div>`:''}
   ${c.id==='investment'?'':`<div class="panel"><h2>${c.id==='memo'?'保存したメモ':'登録済み項目'}</h2><div id="catentries_${c.id}"></div></div>`}`;
   host.appendChild(page);
  });
