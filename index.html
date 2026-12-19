@@ -89,7 +89,7 @@ table{width:100%;border-collapse:collapse;font-size:12px;white-space:nowrap}th,t
 const $=id=>document.getElementById(id);
 const yen=n=>Number.isFinite(n)?Math.round(n).toLocaleString('ja-JP')+'円':'--';
 const num=id=>Number($(id).value)||0;
-const state={annual:[],recurring:[],once:[],assets:[],currentCash:0,categories:[],investment:{initialBalance:0,returnRate:3,annualContribution:0,contributionPlans:[],contributionStartAge:32,contributionEndAge:90,withdrawMode:'none',withdrawAge:65,withdrawYears:35,lumpAmount:0,fixedAmount:1200000,withdrawInflation:0,withdrawRate:4,withdrawalPlans:[],cashReserve:0},dc:{asOf:'2026-12',balance:0,returnRate:3,contributionStartAge:32,contributionEndAge:60,monthlyContribution:0,payoutMode:'lump',payoutStartAge:60,annuityYears:10,lumpPercent:50,serviceYears:30},memos:[],livingCouplePercent:100,scholarship:{minimumCash:3000000,interestRate:1,repaymentYears:15,plannedBorrowing1:0,plannedBorrowing2:0,allocations:{}},results:[]};
+const state={annual:[],recurring:[],once:[],assets:[],currentCash:0,categories:[],investment:{initialBalance:0,returnRate:3,annualContribution:0,contributionPlans:[],contributionStartAge:32,contributionEndAge:90,withdrawMode:'none',withdrawAge:65,withdrawYears:35,lumpAmount:0,fixedAmount:1200000,withdrawInflation:0,withdrawRate:4,withdrawalPlans:[],cashReserve:0},dc:{asOf:'2026-12',balance:0,returnRate:3,contributionStartAge:32,contributionEndAge:60,monthlyContribution:0,payoutMode:'lump',payoutStartAge:60,annuityYears:10,lumpPercent:50,serviceYears:30},memos:[],livingCouplePercent:100,scholarship:{minimumCash:3000000,interestRate:1,repaymentYears1:15,repaymentYears2:15,plannedBorrowing1:0,plannedBorrowing2:0,allocations:{}},results:[]};
 const inputIds=['startMonth','mainAge','partnerAge','endAge','child1','child2','returnRate','investStart','investEnd','returnTiming','retireAge','partnerRetireAge','retirePay','partnerRetirePay','pensionAge','pensionAmount','partnerPensionAge','partnerPensionAmount','dcBalance','dcContribution','dcStartAge','dcPayout'];
 function profile(){let p={};inputIds.forEach(id=>{const el=$(id);if(el)p[id]=el.value});return p}
 function applyProfile(p){inputIds.forEach(id=>{const el=$(id);if(el&&p[id]!==undefined)el.value=p[id]})}
@@ -161,19 +161,19 @@ window.deleteAgeEducationEntry=(index)=>{if(!confirm('この教育費項目を�
 window.saveAgeEducationEntries=()=>{calculate();save();alert('習い事・塾・部活動の登録内容を保存しました。')};
 
 window.deleteScholarshipSettings=()=>{
- if(!confirm('奨学金の設定を削除しますか？借入予定額・最低現金残高・金利・返済期間の設定が解除されます。'))return;
+ if(!confirm('奨学金の設定を削除しますか？借入予定額・金利・返済期間の設定が解除されます。'))return;
  state.scholarship=null;
  renderCategoryEntries();calculate();save();
  alert('奨学金の設定を削除しました。');
 };
 
 window.saveScholarshipSettings=()=>{
- const minimumCash=Math.max(0,Number($('scholarshipMinimumCash')?.value)||0)*10000;
  const interestRate=Math.min(10,Math.max(0,Number($('scholarshipInterestRate')?.value)||0));
- const repaymentYears=Math.max(1,Number($('scholarshipRepaymentYears')?.value)||15);
+ const repaymentYears1=Math.max(1,Number($('scholarshipRepaymentYears1')?.value)||15);
+ const repaymentYears2=Math.max(1,Number($('scholarshipRepaymentYears2')?.value)||15);
  const plannedBorrowing1=Math.max(0,Number($('scholarshipPlanned1')?.value)||0)*10000;
  const plannedBorrowing2=Math.max(0,Number($('scholarshipPlanned2')?.value)||0)*10000;
- state.scholarship={...(state.scholarship||{}),minimumCash,interestRate,repaymentYears,plannedBorrowing1,plannedBorrowing2,allocations:(state.scholarship||{}).allocations||{}};
+ state.scholarship={...(state.scholarship||{}),interestRate,repaymentYears1,repaymentYears2,plannedBorrowing1,plannedBorrowing2,allocations:(state.scholarship||{}).allocations||{}};
  graphEnabled=true;calculate();renderCategoryEntries();save();
  alert('奨学金の設定を保存し、シミュレーションを再計算しました。');
 };
@@ -187,9 +187,9 @@ function renderUniversityAllocationEditor(){
   const snap=snapshot?`<div class="notice" style="margin:8px 0"><b>${snapshot.year}年・${ch.label}19歳の年末残高</b><div class="grid2"><div>現金残高<br><strong>${yen(snapshot.cashBalance)}</strong></div><div>資産運用残高<br><strong>${yen(snapshot.portfolioBalance)}</strong></div></div></div>`:'<div class="notice">19歳になる年のシミュレーション結果がありません。基本情報を確認してください。</div>';
   const cells=[18,19,20,21].map(a=>{
    const r=rows.find(x=>x[`${ch.key}Age`]===a),year=r?.year??'--',cost=money(r?.universityNeedByChild?.[ch.key]||0),v=state.scholarship?.allocations?.[ch.key]?.[a]||{};
-   return `<div class="panel" style="padding:10px;margin:8px 0;box-shadow:none"><b>${a===18?'入学時・1年次':a+'歳・'+(a-17)+'年次'}（${year}年）</b><div class="muted">シミュレーション上の大学費用：${cost.toLocaleString('ja-JP')}万円</div><div class="grid2"><div class="field"><label>現金（万円）</label><input type="number" min="0" step="1" id="eduAlloc_${ch.key}_${a}_cash" value="${money(v.cash)||''}" placeholder="0"></div><div class="field"><label>資産運用（万円）</label><input type="number" min="0" step="1" id="eduAlloc_${ch.key}_${a}_investment" value="${money(v.investment)||''}" placeholder="0"></div><div class="field"><label>奨学金（万円）</label><input type="number" min="0" step="1" id="eduAlloc_${ch.key}_${a}_scholarship" value="${money(v.scholarship)||''}" placeholder="0"></div><div class="field"><label>配分合計（万円）</label><div id="eduAlloc_${ch.key}_${a}_sum" class="notice">${(money(v.cash)+money(v.investment)+money(v.scholarship)).toLocaleString('ja-JP')}万円</div></div></div><small class="muted">入力合計を大学費用に充当します。費用との差額や現金・運用資産の不足は未充当として表示されます。</small></div>`;
+   return `<div class="panel" style="padding:10px;margin:8px 0;box-shadow:none"><b>${a===18?'入学時・1年次':a+'歳・'+(a-17)+'年次'}（${year}年）</b><div class="muted">シミュレーション上の大学費用：${cost.toLocaleString('ja-JP')}万円</div><div class="grid2"><div class="field"><label>現金（万円）</label><input type="number" min="0" step="1" id="eduAlloc_${ch.key}_${a}_cash" value="${money(v.cash)||''}" placeholder="自動計算"></div><div class="field"><label>資産運用（万円）</label><input type="number" min="0" step="1" id="eduAlloc_${ch.key}_${a}_investment" value="${money(v.investment)||''}" placeholder="自動計算"></div><div class="field"><label>配分合計（万円）</label><div id="eduAlloc_${ch.key}_${a}_sum" class="notice">${(money(v.cash)+money(v.investment)).toLocaleString('ja-JP')}万円</div></div></div><small class="muted">奨学金は上部の4年間総額から自動配分します。現金・資産運用の金額は必要に応じて年度別に指定できます。</small></div>`;
   }).join('');
-  return `<div class="panel" style="margin-top:12px"><h3>${ch.label}の資金状況と4年間の配分</h3>${snap}<p class="muted">各年度の大学費用を、現金・資産運用の取り崩し・奨学金に分けて入力してください。現金負担は生活防衛資金を差し引いた利用可能額が上限です。資産運用の取り崩しも年末残高に反映します。</p>${cells}</div>`;
+  return `<div class="panel" style="margin-top:12px"><h3>${ch.label}の資金状況と4年間の配分</h3>${snap}<p class="muted">大学4年間（18〜21歳）の現金・資産運用の負担額を年度別に指定できます。奨学金は上部で設定した4年間総額を上限に、各年度の大学費用に自動充当します。未入力の場合はシミュレーションで自動計算します。</p>${cells}</div>`;
  }).join('')+`<button type="button" onclick="saveUniversityAllocations()">4年間の資金配分を保存・グラフに反映</button>`;
 }
 window.saveUniversityAllocations=()=>{
@@ -197,11 +197,11 @@ window.saveUniversityAllocations=()=>{
  for(const key of ['child1','child2']){
   allocations[key]={};
   for(const age of [18,19,20,21]){
-   const get=s=>Math.max(0,Number($(`eduAlloc_${key}_${age}_${s}`)?.value)||0)*10000;
-   allocations[key][age]={cash:get('cash'),investment:get('investment'),scholarship:get('scholarship')};
+   const get=s=>{const el=$(`eduAlloc_${key}_${age}_${s}`);return el&&el.value!==''?Math.max(0,Number(el.value)||0)*10000:undefined};
+   const cash=get('cash'),investment=get('investment');allocations[key][age]={...(cash!==undefined?{cash}:{}),...(investment!==undefined?{investment}:{})};
   }
  }
- state.scholarship={...(state.scholarship||{minimumCash:3000000,interestRate:1,repaymentYears:15}),allocations};
+ state.scholarship={...(state.scholarship||{interestRate:1,repaymentYears1:15,repaymentYears2:15}),allocations};
  calculate();save();renderCategoryEntries();
  alert('第1子・第2子の4年間の資金配分を保存し、グラフに反映しました。');
 };
@@ -245,7 +245,7 @@ function save(){
   return false;
  }
 }
-function load(){try{let d=JSON.parse(localStorage.getItem('lifePlanSimulatorV1'));if(d){applyProfile(d.profile||{});['annual','recurring','once','assets','categories'].forEach(k=>state[k]=d[k]||[]);state.memos=Array.isArray(d.memos)?d.memos:[];state.livingCouplePercent=Number(d.livingCouplePercent??100);state.scholarship=d.scholarship?{minimumCash:3000000,interestRate:1,repaymentYears:15,plannedBorrowing1:0,plannedBorrowing2:0,allocations:{},...d.scholarship}:null;state.currentCash=Number(d.currentCash??state.assets.reduce((s,x)=>s+(Number(x.amount)||0),0))||0;state.investment=d.investment||state.investment;state.dc={...state.dc,...(d.dc||{})};state.memos=Array.isArray(d.memos)?d.memos:[];if(state.investment){const iv=state.investment;iv.configured=!!iv.configured||Number(iv.initialBalance)>0||Number(iv.annualContribution)>0||Number(iv.lumpAmount)>0||Number(iv.returnRate)!==3||(iv.withdrawMode&&iv.withdrawMode!=='none');if(iv.autoEducationWithdraw===undefined)iv.autoEducationWithdraw=true;if(!Array.isArray(iv.withdrawalPlans))iv.withdrawalPlans=[];if(iv.cashReserve===undefined)iv.cashReserve=0;if(iv.contributionStartAge===undefined)iv.contributionStartAge=Number($('mainAge')?.value)||32;if(iv.contributionEndAge===undefined)iv.contributionEndAge=Number($('endAge')?.value)||90}state.categories.forEach(x=>{if(x.category==='income'){x.type='income';x.categoryTitle='01. 収入（世帯主・配偶者）'}})}}catch(e){}}
+function load(){try{let d=JSON.parse(localStorage.getItem('lifePlanSimulatorV1'));if(d){applyProfile(d.profile||{});['annual','recurring','once','assets','categories'].forEach(k=>state[k]=d[k]||[]);state.memos=Array.isArray(d.memos)?d.memos:[];state.livingCouplePercent=Number(d.livingCouplePercent??100);state.scholarship=d.scholarship?{minimumCash:3000000,interestRate:1,repaymentYears1:Number(d.scholarship.repaymentYears1??d.scholarship.repaymentYears??15),repaymentYears2:Number(d.scholarship.repaymentYears2??d.scholarship.repaymentYears??15),plannedBorrowing1:0,plannedBorrowing2:0,allocations:{},...d.scholarship}:null;state.currentCash=Number(d.currentCash??state.assets.reduce((s,x)=>s+(Number(x.amount)||0),0))||0;state.investment=d.investment||state.investment;state.dc={...state.dc,...(d.dc||{})};state.memos=Array.isArray(d.memos)?d.memos:[];if(state.investment){const iv=state.investment;iv.configured=!!iv.configured||Number(iv.initialBalance)>0||Number(iv.annualContribution)>0||Number(iv.lumpAmount)>0||Number(iv.returnRate)!==3||(iv.withdrawMode&&iv.withdrawMode!=='none');if(iv.autoEducationWithdraw===undefined)iv.autoEducationWithdraw=true;if(!Array.isArray(iv.withdrawalPlans))iv.withdrawalPlans=[];if(iv.cashReserve===undefined)iv.cashReserve=0;if(iv.contributionStartAge===undefined)iv.contributionStartAge=Number($('mainAge')?.value)||32;if(iv.contributionEndAge===undefined)iv.contributionEndAge=Number($('endAge')?.value)||90}state.categories.forEach(x=>{if(x.category==='income'){x.type='income';x.categoryTitle='01. 収入（世帯主・配偶者）'}})}}catch(e){}}
 window.updateLivingCouplePercent=value=>{state.livingCouplePercent=Math.min(100,Math.max(0,Number(value)||0));calculate();save()};
 function addRow(list,html){let div=document.createElement('div');div.innerHTML=html;list.appendChild(div)}
 function renderLists(){
@@ -397,7 +397,7 @@ function buildCategoryPages(){
    ${c.id==='living'?`<div class="field"><label>物価上昇率（年間％）</label><input id="catinflation_${c.id}" type="number" step="0.1" value="0"></div><div class="field"><label>子ども全員が最終学歴を卒業し、夫婦のみになった後の日常生活費（上記日常生活費の割合％）</label><input id="livingCouplePercent" type="number" min="0" max="100" step="1" value="${Number(state.livingCouplePercent??100)}" oninput="updateLivingCouplePercent(this.value)"><small>第1子・第2子ともに22歳以上（私立理系大学卒業後を想定）になった年から適用します。100％なら変更なし。</small></div>`:''}`;
   }
   page.innerHTML=`<div class="panel"><h2>${c.title}</h2><p class="muted">${c.desc}</p><div class="grid2">${fields}</div>${['medical','investment','dc','memo'].includes(c.id)?'':`<button onclick="addCategoryEntry('${c.id}')">このカテゴリーに追加</button>`}</div>
-  ${c.id==='education'?`<div class="panel"><h2>習い事・塾・部活動</h2><p class="muted">第1子・第2子を選び、幼稚園・小学校・中学校・高校の順に学校段階を選択して登録します。年齢・項目名・年間金額を1件ずつ登録でき、習い事・塾・部活動は複数登録できます。幼稚園・小学校は習い事のみ、中学校・高校は習い事・塾・部活動を登録できます。金額は万円単位です。</p><div id="ageEducationEditor"></div><button type="button" class="secondary" onclick="saveAgeEducationEntries()">登録内容を保存・再計算</button></div><div class="panel"><h2>大学費用・奨学金の設定</h2><p class="muted">大学4年間の借入予定総額と最低現金残高・金利・返済期間を設定できます。下の年度別配分を保存すると、各年度の現金・資産運用・奨学金の指定額を優先して反映します。配分未設定の場合は従来の自動計算を使います。</p><div class="grid2"><div class="field"><label>第1子：大学4年間の借入予定総額（万円）</label><input id="scholarshipPlanned1" type="number" min="0" step="10" value="${(Number(state.scholarship?.plannedBorrowing1)||0)/10000}" placeholder="例：300"></div><div class="field"><label>第2子：大学4年間の借入予定総額（万円）</label><input id="scholarshipPlanned2" type="number" min="0" step="10" value="${(Number(state.scholarship?.plannedBorrowing2)||0)/10000}" placeholder="例：300"></div><div class="field"><label>親が最低限確保する現金残高（万円）</label><input id="scholarshipMinimumCash" type="number" min="0" step="10" value="${(Number(state.scholarship?.minimumCash??3000000))/10000}"></div><div class="field"><label>奨学金の想定金利（年率％）</label><input id="scholarshipInterestRate" type="number" min="0" max="10" step="0.1" value="${Number(state.scholarship?.interestRate??1)}"></div><div class="field"><label>卒業後の返済期間（年）</label><select id="scholarshipRepaymentYears">${[5,10,12,15,18,20].map(n=>`<option value="${n}" ${(Number(state.scholarship?.repaymentYears??15)===n)?'selected':''}>${n}年</option>`).join('')}</select></div><div class="field"><label>返済開始年齢</label><input type="number" value="22" disabled></div></div><p class="muted">入力した借入予定総額を上限として、大学在学中（18〜21歳）の大学費用へ優先的に充当します。奨学金で賄った後の残額を運用資産から取り崩し、それでも残る分を親の現金から支払います。借入上限を超える費用は、運用資産・親の現金で賄えない場合に未充当額として残ります。22歳から返済し、返済額は家計支出に計上します。金利は仮定値です。</p><button type="button" onclick="saveScholarshipSettings()">奨学金の設定を保存・再計算</button></div><div class="panel"><h2>大学4年間の資金配分</h2><p class="muted">第1子・第2子それぞれ19歳になる年の年末現金残高・資産運用残高を確認し、大学4年間（18〜21歳）の各年度について支払方法を指定します。初期状態は従来の自動計算です。ここで配分を保存すると、入力した年度別配分を優先してシミュレーションします。</p><div id="universityAllocationEditor"></div></div>`:''}
+  ${c.id==='education'?`<div class="panel"><h2>習い事・塾・部活動</h2><p class="muted">第1子・第2子を選び、幼稚園・小学校・中学校・高校の順に学校段階を選択して登録します。年齢・項目名・年間金額を1件ずつ登録でき、習い事・塾・部活動は複数登録できます。幼稚園・小学校は習い事のみ、中学校・高校は習い事・塾・部活動を登録できます。金額は万円単位です。</p><div id="ageEducationEditor"></div><button type="button" class="secondary" onclick="saveAgeEducationEntries()">登録内容を保存・再計算</button></div><div class="panel"><h2>大学費用・奨学金と4年間の資金配分</h2><p class="muted">第1子・第2子それぞれの大学4年間の奨学金借入総額、想定金利、卒業後の返済期間を設定し、同じ画面で大学4年間の資金配分を確認・編集できます。19歳になる年の年末残高（現金・資産運用）は従来どおり表示します。</p><div class="grid2"><div class="field"><label>第1子：大学4年間の奨学金借入総額（万円）</label><input id="scholarshipPlanned1" type="number" min="0" step="10" value="${(Number(state.scholarship?.plannedBorrowing1)||0)/10000}" placeholder="例：300"></div><div class="field"><label>第2子：大学4年間の奨学金借入総額（万円）</label><input id="scholarshipPlanned2" type="number" min="0" step="10" value="${(Number(state.scholarship?.plannedBorrowing2)||0)/10000}" placeholder="例：300"></div><div class="field"><label>奨学金の想定金利（年率％）</label><input id="scholarshipInterestRate" type="number" min="0" max="10" step="0.1" value="${Number(state.scholarship?.interestRate??1)}"></div><div class="field"><label>第1子：卒業後の返済期間</label><select id="scholarshipRepaymentYears1">${[5,10,12,15,18,20].map(n=>`<option value="${n}" ${(Number(state.scholarship?.repaymentYears1??state.scholarship?.repaymentYears??15)===n)?'selected':''}>${n}年</option>`).join('')}</select></div><div class="field"><label>第2子：卒業後の返済期間</label><select id="scholarshipRepaymentYears2">${[5,10,12,15,18,20].map(n=>`<option value="${n}" ${(Number(state.scholarship?.repaymentYears2??state.scholarship?.repaymentYears??15)===n)?'selected':''}>${n}年</option>`).join('')}</select></div><div class="field"><label>返済開始年齢</label><input type="number" value="22" disabled></div></div><p class="muted">奨学金は各子どもの4年間総額を上限として大学費用に自動充当します。奨学金で賄った後の残額を資産運用から取り崩し、それでも残る分を親の現金から支払います。返済は各子どもの22歳から開始し、設定した返済期間と金利で試算します。</p><button type="button" onclick="saveScholarshipSettings()">奨学金の設定を保存・再計算</button><div class="divider" style="margin:18px 0"></div><h3>大学4年間の資金配分</h3><div id="universityAllocationEditor"></div></div>`:''}
   ${c.id==='investment'?'':`<div class="panel"><h2>${c.id==='memo'?'保存したメモ':'登録済み項目'}</h2><div id="catentries_${c.id}"></div></div>`}`;
   host.appendChild(page);
  });
@@ -709,7 +709,7 @@ function renderCategoryEntries(){
   }
   const entries=state.categories.map((x,i)=>({...x,index:i})).filter(x=>x.category===c.id);
   el.innerHTML=entries.length?entries.map(x=>`<div class="item"><div><b>${esc(x.name)}</b><div>${['income','pension','regular','oneoff','medical'].includes(x.category)?({main:'世帯主',partner:'配偶者',child1:'第1子',child2:'第2子'}[x.owner]||'')+'・':''}${x.category==='education'?x.owner==='child2'?'第2子':'第1子':x.category==='oneoff'?x.personAge+'歳時':x.category==='medical'?(x.decadeMedical?x.ageStart+'〜'+x.ageEnd+'歳':x.age+'歳時'):x.category==='pension'?x.start+'歳から':x.start+'〜'+x.end+'歳'}・${x.type==='income'?'収入':'支出'}${x.category==='income'?'・給与上昇率 '+(x.salaryGrowth||0)+'%/年':x.category==='living'?'・物価上昇率 '+(x.inflationRate||0)+'%/年':''}</div></div><div>${x.category==='education'&&x.ageSpecific?`${esc(x.itemName||x.name)}：${yen(x.amount)} / 年（${x.age}歳）`:x.category==='education'&&Array.isArray(x.yearlyAmounts)?`教育費：${x.yearlyAmounts.map((v,i)=>`${i+1}年 ${yen(v)}`).join(' / ')}<br>自宅外：${(x.awayAmounts||[]).map((v,i)=>`${i+1}年 ${yen(v)}`).join(' / ')}`:x.category==='education'&&x.totalAmount?`合計 ${yen(x.totalAmount)}（${x.periodYears}年間）<br>年平均 ${yen(x.amount)} / 年`:x.category==='medical'&&x.decadeMedical?`10年間合計 ${yen(x.totalAmount)}<br>年間 ${yen(x.amount)}（10分の1）`:`${yen(x.amount)} / 年`}</div><div></div><button class="danger" onclick="removeCategoryEntry(${x.index})">削除</button></div>`).join(''):'<div class="empty">このカテゴリーにはまだ項目がありません。</div>';
-  if(c.id==='education'){const sh=state.scholarship;const scholarshipRow=sh?`<div class="item"><div><b>奨学金の設定</b><div class="muted">第1子：大学4年間 ${yen(Number(sh.plannedBorrowing1)||0)}・第2子：大学4年間 ${yen(Number(sh.plannedBorrowing2)||0)}<br>最低現金残高：${yen(Number(sh.minimumCash)||0)}・金利：${Number(sh.interestRate)||0}%・返済期間：${Number(sh.repaymentYears)||15}年・返済開始：22歳</div></div><span class="muted">保存済み</span><button type="button" class="danger" onclick="deleteScholarshipSettings()">削除</button></div>`:`<div class="item"><div><b>奨学金の設定</b><div class="muted">設定は登録されていません。</div></div></div>`;el.innerHTML=scholarshipRow+el.innerHTML;}
+  if(c.id==='education'){const sh=state.scholarship;const scholarshipRow=sh?`<div class="item"><div><b>奨学金の設定</b><div class="muted">第1子：大学4年間 ${yen(Number(sh.plannedBorrowing1)||0)}・第2子：大学4年間 ${yen(Number(sh.plannedBorrowing2)||0)}<br>金利：${Number(sh.interestRate)||0}%・第1子返済期間：${Number(sh.repaymentYears1??sh.repaymentYears??15)}年・第2子返済期間：${Number(sh.repaymentYears2??sh.repaymentYears??15)}年・返済開始：各22歳</div></div><span class="muted">保存済み</span><button type="button" class="danger" onclick="deleteScholarshipSettings()">削除</button></div>`:`<div class="item"><div><b>奨学金の設定</b><div class="muted">設定は登録されていません。</div></div></div>`;el.innerHTML=scholarshipRow+el.innerHTML;}
  });
 }
 window.removeCategoryEntry=i=>{state.categories.splice(i,1);renderCategoryEntries();calculate();save()};
@@ -821,18 +821,19 @@ function calculate(){
   const investment=openingPortfolioBalance*rate;
   const portfolioBeforeWithdrawal=Math.max(0,openingPortfolioBalance+investment+contribution);
   // 奨学金を先に大学費用へ充当し、残額を運用資産、最後に親の現金で負担する。
-  const sch=state.scholarship||{minimumCash:3000000,interestRate:1,repaymentYears:15};
+  const sch=state.scholarship||{minimumCash:3000000,interestRate:1,repaymentYears1:15,repaymentYears2:15};
   const minimumCash=Math.max(0,Number(sch.minimumCash??3000000));
   const scholarshipRate=Math.max(0,Number(sch.interestRate)||0)/100;
-  const scholarshipYears=Math.max(1,Number(sch.repaymentYears)||15);
+  const scholarshipYears1=Math.max(1,Number(sch.repaymentYears1??sch.repaymentYears)||15);
+  const scholarshipYears2=Math.max(1,Number(sch.repaymentYears2??sch.repaymentYears)||15);
   const planned1=Math.max(0,Number(sch.plannedBorrowing1)||0),planned2=Math.max(0,Number(sch.plannedBorrowing2)||0);
   const remainingPlan1=Math.max(0,planned1-(cumulativeScholarshipBorrowed.child1||0));
   const remainingPlan2=Math.max(0,planned2-(cumulativeScholarshipBorrowed.child2||0));
   const childAgeNow={child1:Number(p.child1??4)+yrs,child2:Number(p.child2??1)+yrs};
   const manual1=sch.allocations?.child1?.[childAgeNow.child1],manual2=sch.allocations?.child2?.[childAgeNow.child2];
   const hasManualAllocation=!!(manual1||manual2);
-  const scholarshipBorrowing1=Math.min(Math.max(0,universityNeedByChild.child1),manual1?Math.max(0,Number(manual1.scholarship)||0):Math.min(Math.max(0,universityNeedByChild.child1),remainingPlan1));
-  const scholarshipBorrowing2=Math.min(Math.max(0,universityNeedByChild.child2),manual2?Math.max(0,Number(manual2.scholarship)||0):Math.min(Math.max(0,universityNeedByChild.child2),remainingPlan2));
+  const scholarshipBorrowing1=Math.min(Math.max(0,universityNeedByChild.child1),remainingPlan1);
+  const scholarshipBorrowing2=Math.min(Math.max(0,universityNeedByChild.child2),remainingPlan2);
   const scholarshipBorrowing=scholarshipBorrowing1+scholarshipBorrowing2;
   scholarshipBalances.child1=(scholarshipBalances.child1||0)+scholarshipBorrowing1;
   scholarshipBalances.child2=(scholarshipBalances.child2||0)+scholarshipBorrowing2;
@@ -844,12 +845,12 @@ function calculate(){
   };
   const educationAfterScholarship=educationAfterScholarshipByChild.child1+educationAfterScholarshipByChild.child2;
   // 奨学金で賄った後の大学費用だけを運用資産から取り崩す。
-  const desiredInvestment1=manual1?Math.max(0,Number(manual1.investment)||0):null;
-  const desiredInvestment2=manual2?Math.max(0,Number(manual2.investment)||0):null;
-  const desiredInvestmentTotal=(manual1?desiredInvestment1:educationAfterScholarshipByChild.child1)+(manual2?desiredInvestment2:educationAfterScholarshipByChild.child2);
+  const desiredInvestment1=manual1&&manual1.investment!==undefined?Math.max(0,Number(manual1.investment)||0):null;
+  const desiredInvestment2=manual2&&manual2.investment!==undefined?Math.max(0,Number(manual2.investment)||0):null;
+  const desiredInvestmentTotal=(desiredInvestment1!==null?desiredInvestment1:educationAfterScholarshipByChild.child1)+(desiredInvestment2!==null?desiredInvestment2:educationAfterScholarshipByChild.child2);
   const educationWithdrawal=Math.min(portfolioBeforeWithdrawal,educationAfterScholarship,hasManualAllocation?desiredInvestmentTotal:educationAfterScholarship);
-  const investmentShare1=hasManualAllocation?(manual1?desiredInvestment1:educationAfterScholarshipByChild.child1):educationAfterScholarshipByChild.child1;
-  const investmentShare2=hasManualAllocation?(manual2?desiredInvestment2:educationAfterScholarshipByChild.child2):educationAfterScholarshipByChild.child2;
+  const investmentShare1=desiredInvestment1!==null?desiredInvestment1:educationAfterScholarshipByChild.child1;
+  const investmentShare2=desiredInvestment2!==null?desiredInvestment2:educationAfterScholarshipByChild.child2;
   const investmentScale=desiredInvestmentTotal>0?educationWithdrawal/desiredInvestmentTotal:0;
   const remainingEducationByChild={
    child1:Math.max(0,educationAfterScholarshipByChild.child1-(hasManualAllocation?investmentShare1*investmentScale:(educationAfterScholarship>0?educationWithdrawal*educationAfterScholarshipByChild.child1/educationAfterScholarship:0))),
@@ -904,8 +905,9 @@ function calculate(){
   let scholarshipRepayment1=0,scholarshipRepayment2=0,scholarshipInterest1=0,scholarshipInterest2=0;
   const repaymentFor=(key,childAge)=>{
    let bal=scholarshipBalances[key]||0,interest=0,payment=0;
-   if(bal>0&&childAge>=22&&childAge<22+scholarshipYears){
-    const remainingYears=Math.max(1,22+scholarshipYears-childAge);
+   const repaymentYears=key==='child1'?scholarshipYears1:scholarshipYears2;
+   if(bal>0&&childAge>=22&&childAge<22+repaymentYears){
+    const remainingYears=Math.max(1,22+repaymentYears-childAge);
     interest=bal*scholarshipRate;
     const scheduled=scholarshipRate>0?bal*scholarshipRate/(1-Math.pow(1+scholarshipRate,-remainingYears)):bal/remainingYears;
     payment=Math.min(bal+interest,scheduled);
@@ -923,12 +925,12 @@ function calculate(){
   // 大学費用以外の収支を反映し、大学費用を支払う前の現金を算出する。
   const cashBeforeUniversityPayment=openingCashBalance+ordinaryNet+universityEducationNeed+(withdrawal-educationWithdrawal)-contribution-dcContribution+dcNet+purposeShortfall;
   const cashAvailableAboveReserve=Math.max(0,cashBeforeUniversityPayment-minimumCash);
-  const desiredCash1=manual1?Math.max(0,Number(manual1.cash)||0):null,desiredCash2=manual2?Math.max(0,Number(manual2.cash)||0):null;
-  const desiredCashTotal=(manual1?desiredCash1:remainingEducationByChild.child1)+(manual2?desiredCash2:remainingEducationByChild.child2);
+  const desiredCash1=manual1&&manual1.cash!==undefined?Math.max(0,Number(manual1.cash)||0):null,desiredCash2=manual2&&manual2.cash!==undefined?Math.max(0,Number(manual2.cash)||0):null;
+  const desiredCashTotal=(desiredCash1!==null?desiredCash1:remainingEducationByChild.child1)+(desiredCash2!==null?desiredCash2:remainingEducationByChild.child2);
   const parentEducationPayment=Math.min(educationRemainingAfterPortfolio,hasManualAllocation?desiredCashTotal:cashAvailableAboveReserve,cashAvailableAboveReserve);
   const scholarshipNeeded=0; // 奨学金は大学費用へ直接充当済み
-  const child1Share=desiredCashTotal>0?(manual1?desiredCash1:remainingEducationByChild.child1)/desiredCashTotal:(educationRemainingAfterPortfolio>0?remainingEducationByChild.child1/educationRemainingAfterPortfolio:0);
-  const child2Share=desiredCashTotal>0?(manual2?desiredCash2:remainingEducationByChild.child2)/desiredCashTotal:(educationRemainingAfterPortfolio>0?remainingEducationByChild.child2/educationRemainingAfterPortfolio:0);
+  const child1Share=desiredCashTotal>0?(desiredCash1!==null?desiredCash1:remainingEducationByChild.child1)/desiredCashTotal:(educationRemainingAfterPortfolio>0?remainingEducationByChild.child1/educationRemainingAfterPortfolio:0);
+  const child2Share=desiredCashTotal>0?(desiredCash2!==null?desiredCash2:remainingEducationByChild.child2)/desiredCashTotal:(educationRemainingAfterPortfolio>0?remainingEducationByChild.child2/educationRemainingAfterPortfolio:0);
   const parentEducationPayment1=parentEducationPayment*child1Share,parentEducationPayment2=parentEducationPayment*child2Share;
   const educationShortfall=Math.max(0,educationRemainingAfterPortfolio-parentEducationPayment);
   // 借入金は大学へ直接充当する想定。親の現金には収入計上せず、残債を別管理する。
@@ -1159,7 +1161,7 @@ $('resetBtn').onclick=()=>{
 inputIds.forEach(id=>{const el=$(id);if(el)el.addEventListener('change',()=>{calculate();save()})});
 $('exportBtn').onclick=()=>{let data={profile:profile(),...state};let blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='life-plan-backup.json';a.click();URL.revokeObjectURL(a.href)};
 $('importBtn').onclick=()=>$('fileInput').click();
-$('fileInput').onchange=e=>{let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let d=JSON.parse(r.result);applyProfile(d.profile||{});['annual','recurring','once','assets','categories'].forEach(k=>state[k]=d[k]||[]);state.memos=Array.isArray(d.memos)?d.memos:[];state.livingCouplePercent=Number(d.livingCouplePercent??100);state.scholarship=d.scholarship?{minimumCash:3000000,interestRate:1,repaymentYears:15,plannedBorrowing1:0,plannedBorrowing2:0,allocations:{},...d.scholarship}:null;state.currentCash=Number(d.currentCash??state.assets.reduce((s,x)=>s+(Number(x.amount)||0),0))||0;state.investment={...state.investment,...(d.investment||{})};if(state.investment.contributionStartAge===undefined)state.investment.contributionStartAge=Number($('mainAge')?.value)||32;if(state.investment.contributionEndAge===undefined)state.investment.contributionEndAge=Number($('endAge')?.value)||90;ensureContributionPlans();renderLists();renderInvestmentContributionPlans();renderInvestmentRegistered();calculate();save();alert('データを読み込みました。')}catch(err){alert('JSONファイルを読み込めませんでした。')}};r.readAsText(f)};
+$('fileInput').onchange=e=>{let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let d=JSON.parse(r.result);applyProfile(d.profile||{});['annual','recurring','once','assets','categories'].forEach(k=>state[k]=d[k]||[]);state.memos=Array.isArray(d.memos)?d.memos:[];state.livingCouplePercent=Number(d.livingCouplePercent??100);state.scholarship=d.scholarship?{minimumCash:3000000,interestRate:1,repaymentYears1:Number(d.scholarship.repaymentYears1??d.scholarship.repaymentYears??15),repaymentYears2:Number(d.scholarship.repaymentYears2??d.scholarship.repaymentYears??15),plannedBorrowing1:0,plannedBorrowing2:0,allocations:{},...d.scholarship}:null;state.currentCash=Number(d.currentCash??state.assets.reduce((s,x)=>s+(Number(x.amount)||0),0))||0;state.investment={...state.investment,...(d.investment||{})};if(state.investment.contributionStartAge===undefined)state.investment.contributionStartAge=Number($('mainAge')?.value)||32;if(state.investment.contributionEndAge===undefined)state.investment.contributionEndAge=Number($('endAge')?.value)||90;ensureContributionPlans();renderLists();renderInvestmentContributionPlans();renderInvestmentRegistered();calculate();save();alert('データを読み込みました。')}catch(err){alert('JSONファイルを読み込めませんでした。')}};r.readAsText(f)};
 load();ensureContributionPlans();renderLists();renderCurrentCash();buildCategoryPages();document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>activateTab(b));graphEnabled=false;calculate();
 </script>
 </body></html>
