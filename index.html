@@ -104,10 +104,10 @@ function renderCurrentCash(){
  if(label)label.textContent='登録済みの現金残高：'+yen(Number(state.currentCash)||0);
 }
 const ageEducationStages={
- kindergarten:{label:'幼稚園',min:3,max:5,types:[['lesson','習い事']]},
- elementary:{label:'小学校',min:6,max:11,types:[['lesson','習い事']]},
- junior:{label:'中学校',min:12,max:14,types:[['lesson','習い事'],['cram','塾'],['club','部活動']]},
- high:{label:'高校',min:15,max:17,types:[['lesson','習い事'],['cram','塾'],['club','部活動']]}
+ kindergarten:{label:'幼稚園（4〜6歳）',min:4,max:6,types:[['lesson','習い事']]},
+ elementary:{label:'小学校（7〜12歳）',min:7,max:12,types:[['lesson','習い事']]},
+ junior:{label:'中学校（13〜15歳）',min:13,max:15,types:[['lesson','習い事'],['cram','塾'],['club','部活動']]},
+ high:{label:'高校（16〜18歳）',min:16,max:18,types:[['lesson','習い事'],['cram','塾'],['club','部活動']]}
 };
 let ageEducationOwner='child1',ageEducationStage='kindergarten',ageEducationEditingIndex=-1;
 window.selectAgeEducationOwner=(owner)=>{ageEducationOwner=owner;ageEducationEditingIndex=-1;renderAgeEducationEditor()};
@@ -524,7 +524,7 @@ window.setPensionOwner=()=>{
 window.updateEducationForm=()=>{
  const name=$('catname_education')?.value||'';
  const isUniversity=['国公立大学','文系私立','理系私立'].includes(name);
- const years={'幼稚園':3,'小学校':6,'中学校':3,'公立高校':3,'私立高校':3,'習い事（0〜2歳）':3,'習い事（3〜5歳）':3,'習い事（小学生）':6,'習い事（中学生）':3,'習い事（高校生）':3,'塾（中学生）':3,'塾（高校生）':3,'部活動（中学生）':3,'部活動（高校生）':3};
+ const years={'幼稚園':3,'小学校':6,'中学校':3,'公立高校':3,'私立高校':3,'習い事（0〜2歳）':3,'習い事（4〜6歳）':3,'習い事（小学生）':6,'習い事（中学生）':3,'習い事（高校生）':3,'塾（中学生）':3,'塾（高校生）':3,'部活動（中学生）':3,'部活動（高校生）':3};
  const period=years[name]||0;
  $('educationAnnualField')?.classList.toggle('hidden',isUniversity);
  $('educationUniversityFields')?.classList.toggle('hidden',!isUniversity);
@@ -691,7 +691,7 @@ window.addCategoryEntry=id=>{
   }else{
    const totalAmount=manToYen('catamount_education');
    if(totalAmount<=0){alert('合計教育費を入力してください。');return}
-   const periodYears={'幼稚園':3,'小学校':6,'中学校':3,'公立高校':3,'私立高校':3,'習い事（0〜2歳）':3,'習い事（3〜5歳）':3,'習い事（小学生）':6,'習い事（中学生）':3,'習い事（高校生）':3,'塾（中学生）':3,'塾（高校生）':3,'部活動（中学生）':3,'部活動（高校生）':3}[name]||1;
+   const periodYears={'幼稚園':3,'小学校':6,'中学校':3,'公立高校':3,'私立高校':3,'習い事（0〜2歳）':3,'習い事（4〜6歳）':3,'習い事（小学生）':6,'習い事（中学生）':3,'習い事（高校生）':3,'塾（中学生）':3,'塾（高校生）':3,'部活動（中学生）':3,'部活動（高校生）':3}[name]||1;
    const amount=totalAmount/periodYears;
    entry={...entry,name,amount,totalAmount,periodYears,type:'expense',owner:$('catchild_education').value};
   }
@@ -766,7 +766,7 @@ function calculate(){
   state.recurring.forEach(x=>{if(age>=x.start&&age<=x.end){let v=x.amount*(x.unit==='month'?12:1);if(x.type==='income'){income+=v;incomeDetails.push({name:x.name||'定期収入',amount:v,colorKey:/児童手当/.test(x.name||'')?'childAllowance':'other'})}else{expense+=v;expenseDetails.push({name:x.name||'定期支出',amount:v,colorKey:expenseColorKey(x.name)})}}});
   state.once.filter(x=>x.age===age).forEach(x=>{if(x.type==='income'){income+=x.amount;incomeDetails.push({name:x.name||'臨時収入',amount:x.amount,colorKey:/児童手当/.test(x.name||'')?'childAllowance':'other'})}else{expense+=x.amount;expenseDetails.push({name:x.name||'臨時支出',amount:x.amount,colorKey:expenseColorKey(x.name)})}});
   const personAgeFor=(owner)=>owner==='partner'?partner+yrs:owner==='child1'?(Number(p.child1)||4)+yrs:owner==='child2'?(Number(p.child2)||1)+yrs:age;
-  const educationBands={'幼稚園':[3,5],'小学校':[6,11],'中学校':[12,14],'公立高校':[15,17],'私立高校':[15,17],'国公立大学':[18,21],'文系私立':[18,21],'理系私立':[18,21],'習い事（0〜2歳）':[0,2],'習い事（3〜5歳）':[3,5],'習い事（小学生）':[6,11],'習い事（中学生）':[12,14],'習い事（高校生）':[15,17],'塾（中学生）':[12,14],'塾（高校生）':[15,17],'部活動（中学生）':[12,14],'部活動（高校生）':[15,17]};
+  const educationBands={'幼稚園':[4,6],'小学校':[7,12],'中学校':[13,15],'公立高校':[16,18],'私立高校':[16,18],'国公立大学':[18,21],'文系私立':[18,21],'理系私立':[18,21],'習い事（0〜2歳）':[0,2],'習い事（4〜6歳）':[4,6],'習い事（小学生）':[7,12],'習い事（中学生）':[13,15],'習い事（高校生）':[16,18],'塾（中学生）':[13,15],'塾（高校生）':[16,18],'部活動（中学生）':[13,15],'部活動（高校生）':[16,18]};
   let universityEducationNeed=0;
   const universityNeedByChild={child1:0,child2:0};
   state.categories.forEach(x=>{
