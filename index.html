@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#315f4b">
-<title>Life Plan Simulator v80</title>
+<title>Life Plan Simulator v81</title>
 <style>
 :root{--green:#315f4b;--green2:#477d62;--pale:#edf4ef;--bg:#f5f7f5;--ink:#24332b;--muted:#718078;--line:#dce5de;--red:#d96b61;--blue:#4b83b8;--gold:#d6a447}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans JP",sans-serif}
@@ -31,7 +31,7 @@ table{width:100%;border-collapse:collapse;font-size:12px;white-space:nowrap}th,t
 </head>
 <body>
 <header>
- <div><h1>Life Plan Simulator v78</h1><p>家族の未来と、100歳までのお金の流れを見える化</p></div>
+ <div><h1>Life Plan Simulator v81</h1><p>家族の未来と、100歳までのお金の流れを見える化</p></div>
  <div class="actions"><button class="secondary" id="exportBtn">JSONバックアップ</button><button class="secondary" id="importBtn">読込</button><button class="danger" id="resetBtn">データリセット</button><button id="saveBtn">保存する</button><input type="file" id="fileInput" accept=".json,application/json" class="hidden"></div>
 </header>
 <div class="wrap">
@@ -66,7 +66,6 @@ table{width:100%;border-collapse:collapse;font-size:12px;white-space:nowrap}th,t
     <div class="chart-scroll" aria-label="現金残高グラフは左右にスクロールできます"><svg id="cashChart" class="chart" viewBox="0 0 1800 320" role="img" aria-label="現金残高の推移グラフ"></svg></div>
     <div class="muted" style="font-size:12px">赤い折れ線は大学費用への奨学金充当後の年末現金残高、紫の棒はその年の借入額です。借入額は現金残高に二重加算せず、大学費用の親負担を減らす形で反映しています。点や棒をタップすると、その年齢の詳細を確認できます。現金不足が発生した場合はマイナスも表示します。</div>
    </div>
-   <div class="panel" style="margin-top:14px;box-shadow:none;border:1px solid var(--line)"><div class="section-head"><div><h3 style="margin:0">奨学金の状況</h3><div class="muted">大学費用に優先充当した借入額と返済残高。純資産グラフでは残債を総資産から差し引きます。</div></div><span class="muted">家計負担として試算</span></div><div class="grid2"><div class="notice"><div class="muted">第1子の累計借入額</div><b id="scholarshipBorrowed1">0円</b></div><div class="notice"><div class="muted">第2子の累計借入額</div><b id="scholarshipBorrowed2">0円</b></div><div class="notice"><div class="muted">借入期間中の最大残債（2人合計）</div><b id="scholarshipOutstanding">0円</b></div><div class="notice"><div class="muted">年間返済額の最大（2人合計）</div><b id="scholarshipAnnualRepayment">0円</b></div></div></div>
    <div id="ageDetail" class="notice" style="margin-top:14px"><b>年齢別の詳細</b><div class="muted">グラフ上の年齢または年齢別シミュレーションの行をタップすると、収入・支出・資産の内訳を確認できます。</div></div>
    <p class="muted">※入力された条件による概算です。税金・社会保険料・運用商品の価格変動などは、設定した金額や率に基づく簡易計算です。</p>
   </div>
